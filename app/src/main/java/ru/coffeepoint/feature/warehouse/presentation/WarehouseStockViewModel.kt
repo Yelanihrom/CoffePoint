@@ -13,6 +13,7 @@ import ru.coffeepoint.core.data.repository.WarehouseStockRepository
 import ru.coffeepoint.core.sync.google.GoogleSheetsSyncErrorType
 import ru.coffeepoint.core.sync.google.GoogleSheetsSyncMessages
 import ru.coffeepoint.feature.warehouse.model.WarehouseStockItem
+import ru.coffeepoint.feature.warehouse.model.WarehouseStockAdjustment
 
 class WarehouseStockViewModel(
     application: Application
@@ -24,7 +25,7 @@ class WarehouseStockViewModel(
     var items by mutableStateOf<List<WarehouseStockItem>>(emptyList())
         private set
 
-    var editableItems by mutableStateOf<List<WarehouseStockItem>>(emptyList())
+    var adjustments by mutableStateOf<Map<String, WarehouseStockAdjustment>>(emptyMap())
         private set
 
     var supplyCatalogItems by mutableStateOf<List<SupplyCatalogEntity>>(emptyList())
@@ -42,7 +43,7 @@ class WarehouseStockViewModel(
     var syncErrorMessage by mutableStateOf("")
         private set
 
-    private var pendingItems: List<WarehouseStockItem>? = null
+    private var hasPendingSave = false
 
     fun load() {
         viewModelScope.launch {
@@ -70,52 +71,64 @@ class WarehouseStockViewModel(
     }
 
     fun startEditing() {
-        editableItems = items
+        if (isSending || hasPendingSave) return
+        adjustments = items.associate { it.itemType to WarehouseStockAdjustment(it.quantity) }
         isEditing = true
     }
 
     fun cancelEditing() {
-        editableItems = items
+        adjustments = emptyMap()
         isEditing = false
     }
 
     fun increment(itemType: String) {
-        updateEditableQuantity(itemType) { quantity -> quantity + 1 }
+        updateAdjustment(itemType, 1)
     }
 
     fun decrement(itemType: String) {
-        updateEditableQuantity(itemType) { quantity -> (quantity - 1).coerceAtLeast(0) }
+        updateAdjustment(itemType, -1)
     }
 
     fun save(onSaved: () -> Unit) {
-        pendingItems = editableItems
-        sendPendingItems(onSaved)
+        if (isSending || hasPendingSave || !isEditing) return
+        val changedItems = items.mapNotNull { item ->
+            val adjustment = adjustments[item.itemType] ?: return@mapNotNull null
+            if (adjustment.change == 0) null else item.copy(quantity = adjustment.resultQuantity)
+        }
+        if (changedItems.isEmpty()) return
+        hasPendingSave = true
+        sendPendingItems(onSaved, changedItems)
     }
 
     fun retry(onSaved: () -> Unit) {
-        sendPendingItems(onSaved)
+        if (hasPendingSave) sendPendingItems(onSaved) else refreshWarehouseStock()
     }
 
     fun dismissSyncError() {
         showSyncError = false
+        hasPendingSave = false
     }
 
-    private fun sendPendingItems(onSaved: () -> Unit) {
-        val itemsToSave = pendingItems ?: return
+    private fun sendPendingItems(onSaved: () -> Unit, itemsToSave: List<WarehouseStockItem>? = null) {
+        if (isSending || !hasPendingSave) return
 
         viewModelScope.launch {
             isSending = true
             showSyncError = false
 
-            val result = repository.saveItemsNow(itemsToSave)
+            val result = if (itemsToSave != null) {
+                repository.saveItemsNow(itemsToSave)
+            } else {
+                repository.syncPendingNow()
+            }
 
             isSending = false
             items = repository.getItems()
-            editableItems = items
+            adjustments = emptyMap()
+            isEditing = false
 
             if (result.synced) {
-                pendingItems = null
-                isEditing = false
+                hasPendingSave = false
                 onSaved()
             } else {
                 syncErrorMessage = syncErrorMessage(result.errorType)
@@ -127,25 +140,15 @@ class WarehouseStockViewModel(
     private suspend fun loadLocalData() {
         items = repository.getItems()
         supplyCatalogItems = supplyCatalogRepository.getItems()
-        if (!isEditing) {
-            editableItems = items
-        }
     }
 
     private fun syncErrorMessage(errorType: GoogleSheetsSyncErrorType): String {
         return GoogleSheetsSyncMessages.errorMessage(errorType)
     }
 
-    private fun updateEditableQuantity(
-        itemType: String,
-        transform: (Int) -> Int
-    ) {
-        editableItems = editableItems.map { item ->
-            if (item.itemType == itemType) {
-                item.copy(quantity = transform(item.quantity))
-            } else {
-                item
-            }
-        }
+    private fun updateAdjustment(itemType: String, amount: Int) {
+        if (!isEditing || isSending) return
+        val adjustment = adjustments[itemType] ?: return
+        adjustments = adjustments + (itemType to adjustment.changeBy(amount))
     }
 }

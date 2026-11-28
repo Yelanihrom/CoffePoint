@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
@@ -39,6 +38,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import ru.coffeepoint.feature.warehouse.model.WarehouseStockItem
+import ru.coffeepoint.feature.warehouse.model.WarehouseStockAdjustment
 import ru.coffeepoint.feature.warehouse.presentation.WarehouseStockViewModel
 import ru.coffeepoint.feature.supplycatalog.component.SupplyCatalogQuickInfoDialog
 import ru.coffeepoint.shared.component.BottomActionBar
@@ -137,8 +137,10 @@ fun WarehouseStockScreen(
                 text = if (viewModel.isEditing) {
                     "\u0421\u043e\u0445\u0440\u0430\u043d\u0438\u0442\u044c"
                 } else {
-                    "\u041f\u043e\u043f\u043e\u043b\u043d\u0438\u0442\u044c \u0437\u0430\u043f\u0430\u0441\u044b"
+                    "Пополнение и списание"
                 },
+                enabled = !viewModel.isSending && (!viewModel.isEditing ||
+                    viewModel.adjustments.values.any { it.change != 0 }),
                 onClick = {
                     if (viewModel.isEditing) {
                         viewModel.save(onBack)
@@ -158,16 +160,11 @@ fun WarehouseStockScreen(
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            items(
-                if (viewModel.isEditing) {
-                    viewModel.editableItems
-                } else {
-                    viewModel.items
-                }
-            ) { item ->
+            items(viewModel.items) { item ->
                 WarehouseStockCard(
                     item = item,
                     isEditing = viewModel.isEditing,
+                    adjustment = viewModel.adjustments[item.itemType],
                     onMinus = {
                         viewModel.decrement(item.itemType)
                     },
@@ -188,6 +185,7 @@ fun WarehouseStockScreen(
 private fun WarehouseStockCard(
     item: WarehouseStockItem,
     isEditing: Boolean,
+    adjustment: WarehouseStockAdjustment?,
     onMinus: () -> Unit,
     onPlus: () -> Unit,
     onClick: () -> Unit
@@ -220,7 +218,12 @@ private fun WarehouseStockCard(
                 )
             }
 
-            if (isEditing) {
+            if (isEditing && adjustment != null) {
+                Text(
+                    text = "Остаток: ${adjustment.currentQuantity}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
@@ -228,22 +231,34 @@ private fun WarehouseStockCard(
                 ) {
                     CounterButton(
                         text = "-",
-                        onClick = onMinus
+                        onClick = onMinus,
+                        enabled = adjustment.canChangeBy(-1)
                     )
 
                     Text(
-                        text = item.quantity.toString(),
-                        modifier = Modifier.width(44.dp),
+                        text = if (adjustment.change > 0) "+${adjustment.change}" else adjustment.change.toString(),
+                        modifier = Modifier.weight(1f),
                         style = MaterialTheme.typography.titleMedium,
+                        color = when {
+                            adjustment.change > 0 -> WarehouseOkGreen
+                            adjustment.change < 0 -> WarehouseCriticalRed
+                            else -> MaterialTheme.colorScheme.onSurface
+                        },
                         fontWeight = FontWeight.Bold,
                         textAlign = TextAlign.Center
                     )
 
                     CounterButton(
                         text = "+",
-                        onClick = onPlus
+                        onClick = onPlus,
+                        enabled = adjustment.canChangeBy(1)
                     )
                 }
+                Text(
+                    text = "Итого: ${adjustment.resultQuantity}",
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = FontWeight.Bold
+                )
             } else {
                 Column(
                     modifier = Modifier.fillMaxWidth(),
