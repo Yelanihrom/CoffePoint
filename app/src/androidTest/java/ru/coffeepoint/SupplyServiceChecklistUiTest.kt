@@ -18,11 +18,41 @@ import org.junit.Test
 import ru.coffeepoint.feature.service.component.ChecklistRow
 import ru.coffeepoint.feature.service.supply.model.buildSupplyServiceChecklist
 import ru.coffeepoint.feature.service.supply.model.canFinishSupplyService
+import ru.coffeepoint.feature.service.component.ServiceKeyReminderDialog
 import ru.coffeepoint.shared.component.AppDialogButton
 import ru.coffeepoint.ui.theme.CoffeePointTheme
 
 class SupplyServiceChecklistUiTest {
     @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
+
+    @Test fun keyReminderConfirmsOnlyOnExplicitButtonClick() {
+        var confirmations = 0
+        compose.setContent {
+            CoffeePointTheme {
+                ServiceKeyReminderDialog(onDismiss = {}, onConfirm = { confirmations++ })
+            }
+        }
+        compose.onNodeWithText("Напоминание о ключе").assertIsDisplayed()
+        compose.onNodeWithText("Убрать ключ от аппарата в тумбу").assertIsDisplayed()
+        assertEquals(0, confirmations)
+        compose.onNodeWithText("ПОДТВЕРДИТЬ").performClick()
+        compose.runOnIdle { assertEquals(1, confirmations) }
+    }
+
+    @Test fun dismissingKeyReminderDoesNotConfirmCompletion() {
+        var confirmations = 0
+        var dismissals = 0
+        compose.setContent {
+            CoffeePointTheme {
+                ServiceKeyReminderDialog(onDismiss = { dismissals++ }, onConfirm = { confirmations++ })
+            }
+        }
+        androidx.test.espresso.Espresso.pressBack()
+        compose.runOnIdle {
+            assertEquals(1, dismissals)
+            assertEquals(0, confirmations)
+        }
+    }
 
     private fun content() {
         compose.setContent {

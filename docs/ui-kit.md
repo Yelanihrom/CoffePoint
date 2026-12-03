@@ -20,6 +20,7 @@
 | `AppDatePickerDialog`, `AppTimePickerDialog` | Подтверждение выбора даты/времени | [AppDialogs.kt](../app/src/main/java/ru/coffeepoint/shared/component/AppDialogs.kt) |
 | `SyncSendingOverlay` | Блокирующая загрузка или сохранение данных на активном экране | [SyncSendingFeedback.kt](../app/src/main/java/ru/coffeepoint/shared/component/SyncSendingFeedback.kt) |
 | `ChecklistRow` (service) | Чекбокс с раскрывающейся инструкцией, предупреждением и выделением подзаголовка | [ChecklistRow.kt](../app/src/main/java/ru/coffeepoint/feature/service/component/ChecklistRow.kt) |
+| `ServiceKeyReminderDialog` (service) | Общее напоминание убрать ключ перед завершением обслуживания Оператором и Снабженцем; сохранение только по подтверждению | [ServiceKeyReminderDialog.kt](../app/src/main/java/ru/coffeepoint/feature/service/component/ServiceKeyReminderDialog.kt) |
 | `ServiceStockCounters` (service) | Общие секции счётчиков заправки и снабжения; состояние, цвета и подписи задаёт процесс | [ServiceStockCounters.kt](../app/src/main/java/ru/coffeepoint/feature/service/component/ServiceStockCounters.kt) |
 
 `ChecklistRow` сохраняет прежний отступ раскрытия по умолчанию (52dp).
