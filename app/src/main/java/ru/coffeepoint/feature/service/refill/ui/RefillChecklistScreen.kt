@@ -16,11 +16,16 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import ru.coffeepoint.feature.service.component.ChecklistRow
+import ru.coffeepoint.feature.service.component.ServiceKeyReminderDialog
 import ru.coffeepoint.feature.service.refill.presentation.RefillChecklistViewModel
 import ru.coffeepoint.feature.camera.model.PhotoType
 import androidx.compose.runtime.LaunchedEffect
@@ -49,6 +54,17 @@ fun RefillChecklistScreen(
     val viewModel: RefillChecklistViewModel = viewModel()
 
     val checklist by viewModel::checklist
+    var showKeyReminder by rememberSaveable(stationId) { mutableStateOf(false) }
+
+    if (showKeyReminder) {
+        ServiceKeyReminderDialog(
+            onDismiss = { showKeyReminder = false },
+            onConfirm = {
+                showKeyReminder = false
+                viewModel.finishService(stationId, onFinish)
+            }
+        )
+    }
 
     if (viewModel.isSaving) {
         SyncSendingOverlay()
@@ -123,11 +139,9 @@ fun RefillChecklistScreen(
         bottomBar = {
             BottomActionBar(
                 text = "Завершить обслуживание",
-                enabled = viewModel.canFinish(),
+                enabled = !viewModel.isSaving && viewModel.canFinish(),
                 onClick = {
-                    viewModel.finishService(stationId) {
-                        onFinish()
-                    }
+                    showKeyReminder = true
                 }
             )
         }

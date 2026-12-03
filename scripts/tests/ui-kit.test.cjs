@@ -28,6 +28,16 @@ test('refill and supply have independent screens and reuse stock counters', () =
   assert.equal(fs.existsSync(path.join(source, 'feature/service/presentation/ServiceStep1ViewModel.kt')), false);
 });
 
+test('refill and supply reuse the key reminder without cross-feature dependencies', () => {
+  for (const relative of ['refill/ui/RefillChecklistScreen.kt', 'supply/ui/SupplyChecklistScreen.kt']) {
+    const text = fs.readFileSync(path.join(source, 'feature/service', relative), 'utf8');
+    assert.match(text, /import ru\.coffeepoint\.feature\.service\.component\.ServiceKeyReminderDialog/);
+    assert.match(text, /ServiceKeyReminderDialog\(/);
+    assert.match(text, /onClick = \{\s*showKeyReminder = true/);
+  }
+  assert.ok(fs.readFileSync(path.join(root, 'docs/ui-kit.md'), 'utf8').includes('ServiceKeyReminderDialog'));
+});
+
 test('screens use the shared dialog kit instead of independent dialog layouts', () => {
   const offenders = kotlinFiles(source).filter(file => {
     if (file === path.join(source, 'shared/component/AppDialogs.kt')) return false;
