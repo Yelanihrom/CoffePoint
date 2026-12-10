@@ -25,7 +25,7 @@ class SupplierServiceCompletionTest {
         val station = StationDetail(
             CoffeeStation(id = 7, name = "Station", lastServiceDate = "09.11.2026 10:02",
                 salesAfterService = 42, mixersServiceDate = "27.09.2026", brewUnitServiceDate = "01.11.2026"),
-            StationInventory(4, 3, 2, 1, 2, 3, 2, 1),
+            StationInventory(4, 3, 2, 1, 2, 3, 0, 1),
             StationSettings(cupsMax = 12, lidsMax = 6, coffeeMax = 6, milkMax = 10, chocolateMax = 10, toppingMax = 10)
         )
         db.coffeeStationDao().insert(station.toStationEntity())
@@ -60,7 +60,8 @@ class SupplierServiceCompletionTest {
             assertEquals(0L, mixer.salesAfterService)
             assertFalse(mixer.isSynced)
             assertEquals("01.11.2026", db.stationMaintenanceDao().get(7, TechServiceNode.BREW_UNIT.name)!!.lastServiceDate)
-            assertEquals(inventory, db.stationInventoryDao().getByStationId(7))
+            assertEquals(inventory!!.copy(sugar = 2, updatedAt = completedAt.toString(),
+                isSynced = false), db.stationInventoryDao().getByStationId(7))
             assertEquals(settings, db.stationSettingsDao().getByStationId(7))
             assertEquals(warehouse, db.warehouseStockDao().getAll())
             val earning = db.employeeTransactionDao().getAll().single()
@@ -91,10 +92,13 @@ class SupplierServiceCompletionTest {
             val mixer = db.stationMaintenanceDao().get(7, TechServiceNode.MIXERS.name)!!.copy(
                 lastServiceDate = "12.11.2026", salesAfterService = 100L)
             db.stationMaintenanceDao().upsert(mixer)
+            val consumedInventory = db.stationInventoryDao().getByStationId(7)!!.copy(sugar = 1)
+            db.stationInventoryDao().insert(consumedInventory)
             val repeated = SupplierServiceCompletionRepository(db, true).completeLocally(
                 "visit-1", 7, UserRole.SUPPLY_OPERATOR, completedAt.plusSeconds(86400))
             assertEquals(original, repeated)
             assertEquals(mixer, db.stationMaintenanceDao().get(7, TechServiceNode.MIXERS.name))
+            assertEquals(consumedInventory, db.stationInventoryDao().getByStationId(7))
             assertEquals(1, db.stationServiceVisitDao().getByEmployee(2).size)
             assertEquals(listOf(originalEarning), db.employeeTransactionDao().getAll())
         } finally { db.close() }
@@ -197,6 +201,7 @@ class SupplierServiceCompletionTest {
         try {
             seed(db)
             val before = db.coffeeStationDao().getById(7)
+            val inventoryBefore = db.stationInventoryDao().getByStationId(7)
             val conflict = EmployeeTransactionEntity(java.util.UUID.randomUUID().toString(), 1, "PAYMENT",
                 completedAt.toString(), null, null, null, 500, "", "", "", sourceType = "SUPPLY_SERVICE", sourceId = "visit-1")
             db.employeeTransactionDao().insert(conflict)
@@ -208,6 +213,7 @@ class SupplierServiceCompletionTest {
             assertEquals(before, db.coffeeStationDao().getById(7))
             assertTrue(db.stationServiceVisitDao().getUnsynced().isEmpty())
             assertEquals(listOf(conflict), db.employeeTransactionDao().getAll())
+            assertEquals(inventoryBefore, db.stationInventoryDao().getByStationId(7))
         } finally { db.close() }
     }
 }

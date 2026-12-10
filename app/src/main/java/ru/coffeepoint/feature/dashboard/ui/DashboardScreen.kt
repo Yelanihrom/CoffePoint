@@ -114,7 +114,6 @@ fun DashboardScreen(
     var selectedSupplyFilter by remember { mutableStateOf(SupplyStockFilter.ALL) }
     var warehouseStockExpanded by remember { mutableStateOf(false) }
     var quickCatalogItemType by remember { mutableStateOf<String?>(null) }
-    var quickCatalogQuantityText by remember { mutableStateOf<String?>(null) }
     val currentMode = when {
         isManager -> {
             when (selectedMode) {
@@ -203,11 +202,9 @@ fun DashboardScreen(
     quickCatalogItemType?.let { itemType ->
         SupplyCatalogQuickInfoDialog(
             itemType = itemType,
-            quantityText = quickCatalogQuantityText,
             items = viewModel.supplyCatalogItems,
             onDismiss = {
                 quickCatalogItemType = null
-                quickCatalogQuantityText = null
             }
         )
     }
@@ -433,7 +430,6 @@ fun DashboardScreen(
                             onClick = onWarehouseStock,
                             onStockItemClick = { item ->
                                 quickCatalogItemType = item.itemType
-                                quickCatalogQuantityText = item.quantity.toString()
                             }
                         )
 
@@ -454,7 +450,6 @@ fun DashboardScreen(
                     serviceIntervals = serviceIntervals,
                     onSupplyItemClick = { item ->
                         quickCatalogItemType = item.itemType
-                        quickCatalogQuantityText = item.value
                     },
                     onClick = {
                         onStationClick(detail.station.id)

@@ -9,7 +9,10 @@ data class WarehouseStockItem(
     val minQuantity: Int,
     val maxQuantity: Int,
     val iconRes: Int
-)
+) {
+    val unitLabel: String?
+        get() = if (itemType == WarehouseItemType.Sugar.code) "Коробки · 10 000 г" else null
+}
 
 enum class WarehouseItemType(
     val code: String,

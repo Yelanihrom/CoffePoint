@@ -83,11 +83,13 @@ class SupplierRefillInstrumentedTest {
         val db = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java).build()
         try {
             seed(db, 0)
-            SupplierRefillRepository(db).saveLocally(detail(), detail().inventory.copy(cups = 11), emptyMap())
+            db.stationInventoryDao().insert(detail().toInventoryEntity().copy(sugar = 1))
+            SupplierRefillRepository(db).saveLocally(detail(), detail().inventory.copy(cups = 11, sugar = 9), emptyMap())
             val stock = db.warehouseStockDao().getAll().single { it.itemType == "cups" }
             assertEquals(0, stock.quantity)
             assertTrue(stock.isSynced)
             assertEquals(11, db.stationInventoryDao().getByStationId(908070)!!.cups)
+            assertEquals(1, db.stationInventoryDao().getByStationId(908070)!!.sugar)
         } finally { db.close() }
     }
 
@@ -110,6 +112,7 @@ class SupplierRefillInstrumentedTest {
             compose.onNodeWithText("Проверить и указать фактические остатки до пополнения").assertIsDisplayed()
             compose.onNode(hasText("4") and hasAnyAncestor(hasTestTag("stock-cups"))).assertIsDisplayed()
             compose.onNodeWithTag("stock-lids").assertExists()
+            compose.onNodeWithTag("stock-sugar").assertDoesNotExist()
             compose.onNode(hasText("-") and hasAnyAncestor(hasTestTag("stock-cups"))).performClick()
             compose.onNodeWithText("Корректировка: -1").assertIsDisplayed()
             assertEquals(4, db.stationInventoryDao().getByStationId(908070)!!.cups)
@@ -117,6 +120,7 @@ class SupplierRefillInstrumentedTest {
             compose.onNodeWithText("ДАЛЕЕ").performClick()
             compose.onNodeWithText("Шаг 2 из 4 · Пополнение").assertIsDisplayed()
             compose.onNodeWithText("Сколько добавили?").assertIsDisplayed()
+            compose.onNodeWithTag("stock-sugar").assertDoesNotExist()
             compose.onNodeWithText("Склад").assertIsDisplayed()
             compose.onNode(hasText("9") and hasAnyAncestor(hasTestTag("stock-cups"))).assertIsDisplayed()
             compose.onNode(hasText("-") and hasAnyAncestor(hasTestTag("stock-cups"))).performClick()

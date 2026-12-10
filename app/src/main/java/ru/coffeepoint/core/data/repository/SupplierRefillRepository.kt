@@ -24,7 +24,7 @@ class SupplierRefillRepository(private val db: AppDatabase) {
         require(writeOff.values.all { it > 0 })
         val result = db.withTransaction {
             val inventoryDao = db.stationInventoryDao()
-            checkNotNull(inventoryDao.getByStationId(detail.station.id)) { "Station inventory missing" }
+            val currentInventory = checkNotNull(inventoryDao.getByStationId(detail.station.id)) { "Station inventory missing" }
             val stockDao = db.warehouseStockDao()
             val stock = if (writeOff.isEmpty()) emptyList() else stockDao.getAll()
             val quantities = stock.associate { it.itemType to it.quantity }
@@ -34,6 +34,7 @@ class SupplierRefillRepository(private val db: AppDatabase) {
             val timestamp = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'")
                 .withZone(ZoneOffset.UTC).format(Instant.now())
             inventoryDao.insert(detail.copy(inventory = actual.copy(
+                sugar = currentInventory.sugar,
                 updatedAt = timestamp, isSynced = false, syncError = false, syncErrorType = ""
             )).toInventoryEntity())
             val changedStock = stock.filter { writeOff.containsKey(it.itemType) }.map { item ->

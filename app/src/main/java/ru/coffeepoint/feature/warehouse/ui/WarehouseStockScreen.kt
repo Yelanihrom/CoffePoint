@@ -55,7 +55,6 @@ fun WarehouseStockScreen(
 ) {
     val viewModel: WarehouseStockViewModel = viewModel()
     val selectedCatalogItemType = remember { mutableStateOf<String?>(null) }
-    val selectedCatalogQuantityText = remember { mutableStateOf<String?>(null) }
 
     LaunchedEffect(Unit) {
         viewModel.load()
@@ -78,11 +77,9 @@ fun WarehouseStockScreen(
     selectedCatalogItemType.value?.let { itemType ->
         SupplyCatalogQuickInfoDialog(
             itemType = itemType,
-            quantityText = selectedCatalogQuantityText.value,
             items = viewModel.supplyCatalogItems,
             onDismiss = {
                 selectedCatalogItemType.value = null
-                selectedCatalogQuantityText.value = null
             }
         )
     }
@@ -173,7 +170,6 @@ fun WarehouseStockScreen(
                     },
                     onClick = {
                         selectedCatalogItemType.value = item.itemType
-                        selectedCatalogQuantityText.value = item.quantity.toString()
                     }
                 )
             }
@@ -216,6 +212,11 @@ private fun WarehouseStockCard(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
+            }
+
+            item.unitLabel?.let { label ->
+                Text(label, style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
 
             if (isEditing && adjustment != null) {

@@ -154,7 +154,6 @@ fun StationScreen(
     }
 
     var quickCatalogItemType by remember { mutableStateOf<String?>(null) }
-    var quickCatalogQuantityText by remember { mutableStateOf<String?>(null) }
     var showTerminalDialog by remember { mutableStateOf(false) }
 
     if (showTerminalDialog && isManager) {
@@ -232,11 +231,9 @@ fun StationScreen(
     quickCatalogItemType?.let { itemType ->
         SupplyCatalogQuickInfoDialog(
             itemType = itemType,
-            quantityText = quickCatalogQuantityText,
             items = viewModel.supplyCatalogItems,
             onDismiss = {
                 quickCatalogItemType = null
-                quickCatalogQuantityText = null
             }
         )
     }
@@ -425,9 +422,8 @@ fun StationScreen(
 
                     StockCard(
                         detail = detail,
-                        onStockItemClick = { itemType, quantityText ->
+                        onStockItemClick = { itemType, _ ->
                             quickCatalogItemType = itemType
-                            quickCatalogQuantityText = quantityText
                         }
                     )
                 }

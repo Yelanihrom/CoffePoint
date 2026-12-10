@@ -20,11 +20,12 @@ fun ServiceStockCounters(
     showMax: Boolean = false,
     enabled: Boolean = true,
     valueColor: (WarehouseItemType) -> Color = { Color.Unspecified },
+    isVisible: (WarehouseItemType) -> Boolean = { true },
     belowRow: @Composable (WarehouseItemType) -> Unit = {}
 ) {
     listOf("Расходники" to WarehouseItemType.entries.take(5), "Ингредиенты" to WarehouseItemType.entries.drop(5)).forEach { (title, types) ->
         StockSection(title = title) {
-            types.forEach { type ->
+            types.filter(isVisible).forEach { type ->
                 CounterRow(
                     title = type.title, value = inventory.quantity(type), max = settings.maximum(type),
                     showMax = showMax, iconRes = type.iconRes, enabled = enabled,

@@ -146,6 +146,11 @@ private fun WarehouseStockSettingsCard(
                         fontWeight = FontWeight.Bold
                     )
 
+                    item.unitLabel?.let { label ->
+                        Text(label, style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+
                     Text(
                         text = "\u0421\u0435\u0439\u0447\u0430\u0441: ${item.quantity}",
                         style = MaterialTheme.typography.bodySmall,
