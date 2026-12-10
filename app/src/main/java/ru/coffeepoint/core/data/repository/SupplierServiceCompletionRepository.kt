@@ -39,6 +39,12 @@ class SupplierServiceCompletionRepository(
                 ?: throw LocalSupplierUnavailableException()
         } else null
         val serviceDate = completedAt.truncatedTo(java.time.temporal.ChronoUnit.MILLIS).toString()
+        val inventoryDao = db.stationInventoryDao()
+        val inventory = checkNotNull(inventoryDao.getByStationId(stationId)) { "Station inventory missing" }
+        if (inventory.sugar != SUGAR_AFTER_SERVICE) {
+            inventoryDao.insert(inventory.copy(sugar = SUGAR_AFTER_SERVICE, updatedAt = serviceDate,
+                isSynced = false, syncError = false, syncErrorType = ""))
+        }
         db.coffeeStationDao().insert(station.copy(
             isSynced = false,
             syncError = false,
@@ -81,6 +87,7 @@ class SupplierServiceCompletionRepository(
 
     companion object {
         const val EARNINGS_PER_VISIT = 2000
+        const val SUGAR_AFTER_SERVICE = 2
     }
 }
 

@@ -32,7 +32,7 @@ data class SupplierRefillLine(
 }
 
 fun createSupplierRefillLines(inventory: StationInventory, settings: StationSettings): List<SupplierRefillLine> =
-    WarehouseItemType.entries.map { type ->
+    WarehouseItemType.entries.filter { it != WarehouseItemType.Sugar }.map { type ->
         val original = inventory.quantity(type)
         val maximum = settings.maximum(type)
         val added = (maximum.toLong() - original).coerceAtLeast(0).toInt()
@@ -43,7 +43,8 @@ fun List<SupplierRefillLine>.actualInventory(original: StationInventory): Statio
     fold(original) { result, line -> result.withQuantity(line.type, line.actual) }
 
 fun List<SupplierRefillLine>.warehouseWriteOff(source: RefillSource): Map<String, Int> =
-    if (source == RefillSource.Warehouse) filter { it.added > 0 }.associate { it.type.code to it.added }
+    if (source == RefillSource.Warehouse) filter { it.added > 0 && it.type != WarehouseItemType.Sugar }
+        .associate { it.type.code to it.added }
     else emptyMap()
 
 fun warehouseShortages(writeOff: Map<String, Int>, available: Map<String, Int>): Set<String> =

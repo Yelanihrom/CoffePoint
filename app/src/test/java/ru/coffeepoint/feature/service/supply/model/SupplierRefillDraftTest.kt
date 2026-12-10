@@ -9,12 +9,34 @@ import ru.coffeepoint.feature.station.model.StationSettings
 import ru.coffeepoint.feature.warehouse.model.WarehouseItemType
 
 class SupplierRefillDraftTest {
+    @Test fun `sugar is absent from both refill stages and remains unchanged until completion`() {
+        val lines = createSupplierRefillLines(original, settings).map {
+            it.withAdded(if (it.type == WarehouseItemType.Sugar) 2 else 0)
+        }
+        assertTrue(lines.none { it.type == WarehouseItemType.Sugar })
+        assertEquals(original.sugar, lines.actualInventory(original).sugar)
+        for (source in RefillSource.entries) {
+            assertTrue(lines.warehouseWriteOff(source).isEmpty())
+            assertTrue(warehouseShortages(lines.warehouseWriteOff(source), emptyMap()).isEmpty())
+        }
+    }
+
+    @Test fun `sugar exclusion does not bypass shortage or write off for other items`() {
+        val lines = createSupplierRefillLines(original, settings).map { it.withAdded(2) }
+        val writeOff = lines.warehouseWriteOff(RefillSource.Warehouse)
+        assertFalse(writeOff.containsKey(WarehouseItemType.Sugar.code))
+        assertEquals(WarehouseItemType.entries.size - 1, writeOff.size)
+        assertTrue(writeOff.values.all { it == 2 })
+        assertEquals(writeOff.keys, warehouseShortages(writeOff, emptyMap()))
+        assertTrue(lines.warehouseWriteOff(RefillSource.ExternalPurchase).isEmpty())
+    }
+
     private val original = StationInventory(4, 1, 1, 1, 1, 1, 1, 1)
     private val settings = StationSettings(cupsMax = 12, lidsMax = 6, coffeeMax = 6, milkMax = 10, chocolateMax = 10, toppingMax = 10)
 
     @Test fun `verification starts with system stock and prefills addition to maximum`() {
         val lines = createSupplierRefillLines(original, settings)
-        assertEquals(9, lines.size)
+        assertEquals(8, lines.size)
         for (line in lines) {
             assertEquals(original.quantity(line.type), line.verified)
             assertEquals((settings.maximum(line.type) - line.verified).coerceAtLeast(0), line.added)

@@ -59,6 +59,10 @@ class SupplierServiceCompletionViewModelTest {
             finishAndAwaitError(model)
             val visitId = withContext(Dispatchers.Main) { state.get<String>("completionId")!! }
             val original = db.stationServiceVisitDao().getById(visitId)!!
+            val savedInventory = db.stationInventoryDao().getByStationId(stationId)!!
+            assertEquals(2, savedInventory.sugar)
+            assertFalse(savedInventory.isSynced)
+            db.stationInventoryDao().insert(savedInventory.copy(sugar = 1))
             finishAndAwaitError(model)
             val restored = withContext(Dispatchers.Main) {
                 val restoredState = SavedStateHandle(state.keys().associateWith { state.get<Any?>(it) })
@@ -67,6 +71,8 @@ class SupplierServiceCompletionViewModelTest {
             finishAndAwaitError(restored)
             assertEquals(listOf(original), db.stationServiceVisitDao().getByStation(stationId))
             assertEquals(2000, db.employeeTransactionDao().getBySource("SUPPLY_SERVICE", visitId)!!.amount)
+            assertEquals(1, db.stationInventoryDao().getByStationId(stationId)!!.sugar)
+            assertFalse(db.stationInventoryDao().getByStationId(stationId)!!.isSynced)
         } finally {
             db.withTransaction {
                 val sqlite = db.openHelper.writableDatabase

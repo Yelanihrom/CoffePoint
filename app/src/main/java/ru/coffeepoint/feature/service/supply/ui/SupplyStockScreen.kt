@@ -17,6 +17,7 @@ import ru.coffeepoint.feature.service.component.ServiceStockCounters
 import ru.coffeepoint.feature.service.model.withQuantity
 import ru.coffeepoint.feature.service.supply.model.RefillSource
 import ru.coffeepoint.feature.service.supply.presentation.SupplyStockViewModel
+import ru.coffeepoint.feature.warehouse.model.WarehouseItemType
 import ru.coffeepoint.shared.component.*
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -99,6 +100,7 @@ fun SupplyStockScreen(stationId: Int, onBack: () -> Unit, onNext: () -> Unit) {
                 if (locked) Text("Остатки сохранены", style = MaterialTheme.typography.bodyMedium)
             }
             ServiceStockCounters(inventory, station.settings, viewModel::changeQuantity, enabled = !locked,
+                isVisible = { it != WarehouseItemType.Sugar },
                 valueColor = { type ->
                     val line = viewModel.refillLines.first { it.type == type }
                     when {

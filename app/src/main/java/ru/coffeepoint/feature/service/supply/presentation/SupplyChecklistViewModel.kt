@@ -113,7 +113,7 @@ class SupplyChecklistViewModel(
                     savedStateHandle["locallyCompleted"] = true
                 }
                 GoogleSheetsSyncManager().enqueueBackgroundSync(getApplication())
-                val synced = repository.syncSupplyServiceNow(stationId)
+                val synced = repository.syncStationNow(stationId)
                 val financeResult = if (role == UserRole.SUPPLY_OPERATOR)
                     EmployeeSyncRepository(getApplication()).syncSupplierVisits() else null
                 if (synced && financeResult?.synced != false) {

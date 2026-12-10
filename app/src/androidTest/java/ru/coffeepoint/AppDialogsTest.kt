@@ -90,12 +90,23 @@ class AppDialogsTest {
         compose.runOnIdle { assertEquals(0, saves) }
     }
 
+    @Test fun catalogueDoesNotShowStockOrPurchaseQuantities() {
+        compose.setContent {
+            CoffeePointTheme {
+                SupplyCatalogQuickInfoDialog("coffee", emptyList(), onDismiss = {})
+            }
+        }
+        compose.onNodeWithText("На складе", substring = true).assertDoesNotExist()
+        compose.onNodeWithText("К закупке", substring = true).assertDoesNotExist()
+        compose.onNodeWithText("Нужно купить", substring = true).assertDoesNotExist()
+    }
+
     @Test fun catalogueWithManyOptionsKeepsCloseVisible() {
         val items = (1..20).map { id -> SupplyCatalogEntity(
             id = id, itemType = "cups", title = "Вариант $id", supplier = "", article = "$id", url = "", maxPrice = 100
         ) }
         compose.setContent {
-            CoffeePointTheme { SupplyCatalogQuickInfoDialog("cups", "8", items, onDismiss = {}) }
+            CoffeePointTheme { SupplyCatalogQuickInfoDialog("cups", items, onDismiss = {}) }
         }
         compose.onNodeWithText("ЗАКРЫТЬ").assertIsDisplayed()
         compose.onNodeWithText("Вариант 20").performScrollTo().assertIsDisplayed()

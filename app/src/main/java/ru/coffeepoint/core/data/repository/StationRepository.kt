@@ -387,9 +387,6 @@ class StationRepository(
 
     }
 
-    suspend fun syncSupplyServiceNow(stationId: Int): Boolean =
-        googleSheetsStationSyncService.syncSupplyServiceFields(stationId)
-
 }
 
 data class StationSaveResult(
