@@ -42,6 +42,7 @@ import ru.coffeepoint.feature.warehouse.model.WarehouseStockAdjustment
 import ru.coffeepoint.feature.warehouse.presentation.WarehouseStockViewModel
 import ru.coffeepoint.feature.supplycatalog.component.SupplyCatalogQuickInfoDialog
 import ru.coffeepoint.shared.component.BottomActionBar
+import ru.coffeepoint.shared.component.AppNumberInput
 import ru.coffeepoint.shared.component.CounterButton
 import ru.coffeepoint.shared.component.SyncSendingErrorDialog
 import ru.coffeepoint.shared.component.SyncSendingOverlay
@@ -136,8 +137,7 @@ fun WarehouseStockScreen(
                 } else {
                     "Пополнение и списание"
                 },
-                enabled = !viewModel.isSending && (!viewModel.isEditing ||
-                    viewModel.adjustments.values.any { it.change != 0 }),
+                enabled = !viewModel.isSending && (!viewModel.isEditing || viewModel.canSave),
                 onClick = {
                     if (viewModel.isEditing) {
                         viewModel.save(onBack)
@@ -162,6 +162,7 @@ fun WarehouseStockScreen(
                     item = item,
                     isEditing = viewModel.isEditing,
                     adjustment = viewModel.adjustments[item.itemType],
+                    onInputChange = { viewModel.updateInput(item.itemType, it) },
                     onMinus = {
                         viewModel.decrement(item.itemType)
                     },
@@ -182,6 +183,7 @@ private fun WarehouseStockCard(
     item: WarehouseStockItem,
     isEditing: Boolean,
     adjustment: WarehouseStockAdjustment?,
+    onInputChange: (String) -> Unit,
     onMinus: () -> Unit,
     onPlus: () -> Unit,
     onClick: () -> Unit
@@ -236,17 +238,12 @@ private fun WarehouseStockCard(
                         enabled = adjustment.canChangeBy(-1)
                     )
 
-                    Text(
-                        text = if (adjustment.change > 0) "+${adjustment.change}" else adjustment.change.toString(),
-                        modifier = Modifier.weight(1f),
-                        style = MaterialTheme.typography.titleMedium,
-                        color = when {
-                            adjustment.change > 0 -> WarehouseOkGreen
-                            adjustment.change < 0 -> WarehouseCriticalRed
-                            else -> MaterialTheme.colorScheme.onSurface
-                        },
-                        fontWeight = FontWeight.Bold,
-                        textAlign = TextAlign.Center
+                    AppNumberInput(
+                        value = adjustment.input,
+                        onValueChange = onInputChange,
+                        modifier = Modifier.weight(1f).padding(horizontal = 4.dp),
+                        allowSigned = true,
+                        isError = !adjustment.isValid
                     )
 
                     CounterButton(
@@ -256,7 +253,7 @@ private fun WarehouseStockCard(
                     )
                 }
                 Text(
-                    text = "Итого: ${adjustment.resultQuantity}",
+                    text = if (adjustment.isValid) "Итого: ${adjustment.resultQuantity}" else "Недопустимое изменение",
                     style = MaterialTheme.typography.bodyMedium,
                     fontWeight = FontWeight.Bold
                 )

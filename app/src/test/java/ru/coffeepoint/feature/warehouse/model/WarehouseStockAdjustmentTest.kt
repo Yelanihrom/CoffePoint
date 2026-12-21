@@ -4,6 +4,20 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class WarehouseStockAdjustmentTest {
+    @Test fun `manual input supports both signs and keeps unfinished drafts invalid`() {
+        val draft = WarehouseStockAdjustment(12)
+        assertEquals(37, draft.withInput("+25").resultQuantity)
+        assertEquals(37, draft.withInput("25").resultQuantity)
+        assertEquals(2, draft.withInput("-10").resultQuantity)
+        for (input in listOf("", "-", "+", "-13", "2147483648", "1.5")) {
+            assertFalse(input, draft.withInput(input).isValid)
+        }
+        assertTrue(draft.withInput("-12").isValid)
+        assertFalse(WarehouseStockAdjustment(Int.MAX_VALUE).withInput("1").isValid)
+        assertEquals(26, draft.withInput("+25").changeBy(1).change)
+        assertEquals("26", draft.withInput("+25").changeBy(1).input)
+    }
+
     @Test fun `starts with zero change not current stock`() {
         val draft = WarehouseStockAdjustment(12)
         assertEquals(0, draft.change)

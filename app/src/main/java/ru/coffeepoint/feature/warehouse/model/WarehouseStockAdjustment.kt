@@ -1,6 +1,18 @@
 package ru.coffeepoint.feature.warehouse.model
 
-data class WarehouseStockAdjustment(val currentQuantity: Int, val change: Int = 0) {
+data class WarehouseStockAdjustment(
+    val currentQuantity: Int,
+    val change: Int = 0,
+    val input: String = change.toString()
+) {
+    val isValid: Boolean
+        get() = input.toIntOrNull()?.let {
+            currentQuantity.toLong() + it in 0..Int.MAX_VALUE.toLong()
+        } ?: false
+
+    fun withInput(value: String): WarehouseStockAdjustment =
+        copy(change = value.toIntOrNull() ?: 0, input = value)
+
     val resultQuantity: Int
         get() = (currentQuantity.toLong() + change).also {
             require(it in 0..Int.MAX_VALUE.toLong())
@@ -13,5 +25,5 @@ data class WarehouseStockAdjustment(val currentQuantity: Int, val change: Int = 
     }
 
     fun changeBy(amount: Int): WarehouseStockAdjustment =
-        if (canChangeBy(amount)) copy(change = change + amount) else this
+        if (canChangeBy(amount)) copy(change = change + amount, input = (change + amount).toString()) else this
 }

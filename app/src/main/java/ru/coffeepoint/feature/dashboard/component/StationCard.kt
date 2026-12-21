@@ -260,7 +260,7 @@ private fun SupplyInfo(
     } else {
 
         Text(
-            text = "Необходимо закупить",
+            text = "Нужно поставить",
             style = MaterialTheme.typography.bodyMedium,
             fontWeight = FontWeight.SemiBold,
             color = MaterialTheme.colorScheme.onSurfaceVariant
