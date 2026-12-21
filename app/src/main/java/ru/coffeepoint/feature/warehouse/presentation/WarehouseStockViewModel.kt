@@ -45,6 +45,15 @@ class WarehouseStockViewModel(
 
     private var hasPendingSave = false
 
+    val canSave: Boolean get() = isEditing && !isSending && !hasPendingSave &&
+        adjustments.values.all { it.isValid } && adjustments.values.any { it.change != 0 }
+
+    fun updateInput(itemType: String, value: String) {
+        if (!isEditing || isSending) return
+        val adjustment = adjustments[itemType] ?: return
+        adjustments = adjustments + (itemType to adjustment.withInput(value))
+    }
+
     fun load() {
         viewModelScope.launch {
             loadLocalData()
@@ -90,7 +99,7 @@ class WarehouseStockViewModel(
     }
 
     fun save(onSaved: () -> Unit) {
-        if (isSending || hasPendingSave || !isEditing) return
+        if (!canSave) return
         val changedItems = items.mapNotNull { item ->
             val adjustment = adjustments[item.itemType] ?: return@mapNotNull null
             if (adjustment.change == 0) null else item.copy(quantity = adjustment.resultQuantity)

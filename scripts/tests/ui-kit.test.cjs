@@ -97,6 +97,7 @@ test('foreground data operations reuse the blocking loader', () => {
 
 test('warehouse and service intervals reuse the numeric input', () => {
   for (const relative of ['feature/warehouse/ui/WarehouseStockSettingsScreen.kt',
+    'feature/warehouse/ui/WarehouseStockScreen.kt',
     'feature/settings/ui/ServiceIntervalSettingsScreen.kt']) {
     const text = fs.readFileSync(path.join(source, relative), 'utf8');
     assert.match(text, /import ru\.coffeepoint\.shared\.component\.AppNumberInput/);
