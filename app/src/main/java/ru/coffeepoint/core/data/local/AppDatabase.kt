@@ -39,7 +39,7 @@ import ru.coffeepoint.core.data.local.entity.MaintenanceSettingsEntity
         StationMaintenanceEntity::class,
         MaintenanceSettingsEntity::class,
     ],
-    version = 42,
+    version = 44,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {

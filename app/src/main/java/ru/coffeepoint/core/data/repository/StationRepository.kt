@@ -362,6 +362,18 @@ class StationRepository(
 
     }
 
+    suspend fun updateComment(stationId: Int, comment: String): Boolean {
+        db.withTransaction {
+            val current = checkNotNull(stationDao.getById(stationId)) { "Station missing" }
+            if (current.comment != comment) {
+                stationDao.insert(current.copy(comment = comment, updatedAt = currentTimestamp(),
+                    isSynced = false, syncError = false, syncErrorType = "", pendingFullStationSync = true))
+            }
+        }
+        googleSheetsSyncManager.enqueueBackgroundSync(appContext)
+        return googleSheetsStationSyncService.syncStation(stationId)
+    }
+
     suspend fun updateTechServiceDate(
         stationId: Int,
         node: TechServiceNode,

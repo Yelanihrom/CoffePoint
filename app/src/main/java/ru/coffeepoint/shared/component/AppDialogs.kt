@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.TextAutoSize
@@ -33,6 +34,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.DialogProperties
 import java.util.Locale
 
 enum class DialogButtonStyle { Primary, Secondary, Destructive, Cancel }
@@ -102,11 +104,13 @@ fun AppDialog(
     text: @Composable () -> Unit,
     confirmButton: @Composable () -> Unit,
     dismissButton: (@Composable () -> Unit)? = null,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    wide: Boolean = false
 ) {
     val maxBodyHeight = (LocalConfiguration.current.screenHeightDp * 0.5f).dp
     AlertDialog(
-        modifier = modifier,
+        modifier = if (wide) modifier.widthIn(max = 560.dp).fillMaxWidth().padding(horizontal = 12.dp) else modifier,
+        properties = DialogProperties(usePlatformDefaultWidth = !wide),
         onDismissRequest = onDismissRequest,
         shape = RoundedCornerShape(16.dp),
         title = {

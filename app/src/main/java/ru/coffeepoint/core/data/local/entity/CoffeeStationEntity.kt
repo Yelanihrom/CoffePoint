@@ -1,6 +1,7 @@
 package ru.coffeepoint.core.data.local.entity
 
 import androidx.room.Entity
+import androidx.room.ColumnInfo
 import androidx.room.PrimaryKey
 
 @Entity(tableName = "coffee_station")
@@ -51,6 +52,12 @@ data class CoffeeStationEntity(
 
     val pendingMixersServiceDate: Boolean = false,
 
-    val pendingLiquidWasteContainerServiceDate: Boolean = false
+    val pendingLiquidWasteContainerServiceDate: Boolean = false,
+
+    @ColumnInfo(defaultValue = "'{}'")
+    val visitTimeOverrides: String = "{}",
+
+    @ColumnInfo(defaultValue = "''")
+    val comment: String = ""
 
 )

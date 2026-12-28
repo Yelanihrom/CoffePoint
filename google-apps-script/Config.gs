@@ -3,7 +3,9 @@ const CONFIG = {
   ROOT_FOLDER_ID: '1h6KHirLDpiof_M6wMdhEDUlBCKySeVkF',
   PHOTOS_FOLDER_NAME: 'Photos',
   TIMEZONE: 'Europe/Moscow',
-  SUPPLY_EARNINGS_PER_VISIT: 2000,
+  SUPPLY_EARNINGS_PER_VISIT: 2500,
+  SUPPLY_PREVIOUS_EARNINGS_PER_VISIT: 2000,
+  SUPPLY_EARNINGS_RATE_FROM: '2027-01-01',
   SCRIPT_PROPERTY_KEYS: {
     SYNC_TOKEN: 'SYNC_TOKEN',
     VENDISTA_TOKEN: 'VENDISTA_TOKEN',
@@ -58,6 +60,8 @@ const SHEETS = {
       'machinePhotoUrl',
       'overviewPhotoUrl',
       'updatedAt',
+      'visitTimeOverrides',
+      'comment',
     ],
   },
   STATION_INVENTORY: {

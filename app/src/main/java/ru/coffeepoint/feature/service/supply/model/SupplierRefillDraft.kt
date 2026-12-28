@@ -49,3 +49,14 @@ fun List<SupplierRefillLine>.warehouseWriteOff(source: RefillSource): Map<String
 
 fun warehouseShortages(writeOff: Map<String, Int>, available: Map<String, Int>): Set<String> =
     writeOff.filter { (type, amount) -> amount > (available[type] ?: 0) }.keys
+
+fun combineWarehouseWriteOff(base: Map<String, Int>, additional: Map<String, Int>): Map<String, Int>? {
+    val allowed = WarehouseItemType.entries.filter { it != WarehouseItemType.Sugar }.map { it.code }.toSet()
+    if ((base.keys + additional.keys).any { it !in allowed } ||
+        (base.values + additional.values).any { it < 0 }) return null
+    val totals = (base.keys + additional.keys).associateWith {
+        (base[it] ?: 0).toLong() + (additional[it] ?: 0)
+    }
+    if (totals.values.any { it > Int.MAX_VALUE }) return null
+    return totals.filterValues { it > 0 }.mapValues { it.value.toInt() }
+}

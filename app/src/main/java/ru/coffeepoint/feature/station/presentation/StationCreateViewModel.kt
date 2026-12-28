@@ -11,6 +11,9 @@ import ru.coffeepoint.core.data.repository.StationRepository
 import ru.coffeepoint.core.util.normalizeTime
 import ru.coffeepoint.feature.station.model.CoffeeStation
 import ru.coffeepoint.feature.station.model.StationDetail
+import ru.coffeepoint.feature.station.model.VisitTimeWindow
+import ru.coffeepoint.feature.station.model.decodeVisitTimeOverrides
+import ru.coffeepoint.feature.station.model.encodeVisitTimeOverrides
 import ru.coffeepoint.feature.station.model.StationInventory
 import ru.coffeepoint.feature.station.model.StationSettings
 import ru.coffeepoint.feature.station.model.syncErrorDialogMessage
@@ -44,6 +47,16 @@ class StationCreateViewModel(
 
     var visitTimeTo by mutableStateOf("18:00")
         private set
+
+    var visitTimeOverrides by mutableStateOf<Map<Int, VisitTimeWindow>>(emptyMap())
+        private set
+
+    fun onVisitDayTimeChanged(day: Int, from: String, to: String) {
+        if (isSaving || day !in 1..7) return
+        visitTimeOverrides = visitTimeOverrides + (day to VisitTimeWindow(from, to))
+    }
+
+    fun resetVisitDayTime(day: Int) { if (!isSaving) visitTimeOverrides = visitTimeOverrides - day }
 
     var cupsMax by mutableStateOf(15)
         private set
@@ -150,6 +163,7 @@ class StationCreateViewModel(
             terminalId = ""
             address = ""
             visitDays = "1,2,3,4,5"
+            visitTimeOverrides = emptyMap()
             visitTimeFrom = "09:00"
             visitTimeTo = "18:00"
 
@@ -180,6 +194,7 @@ class StationCreateViewModel(
             terminalId = detail.station.terminalId?.toString() ?: ""
             address = detail.station.address
             visitDays = detail.station.visitDays
+            visitTimeOverrides = decodeVisitTimeOverrides(detail.station.visitTimeOverrides)
             visitTimeFrom = normalizeTime(detail.station.visitTimeFrom)
                 .ifBlank { "09:00" }
             visitTimeTo = normalizeTime(detail.station.visitTimeTo)
@@ -313,6 +328,7 @@ class StationCreateViewModel(
                     terminalId = terminalId.toLongOrNull(),
                     address = address,
                     visitDays = visitDays,
+                    visitTimeOverrides = encodeVisitTimeOverrides(visitTimeOverrides),
                     visitTimeFrom = visitTimeFrom,
                     visitTimeTo = visitTimeTo,
                     excludeFromSupplyPlanning = excludeFromSupplyPlanning,
@@ -362,6 +378,7 @@ class StationCreateViewModel(
                     terminalId = terminalId.toLongOrNull(),
                     address = address,
                     visitDays = visitDays,
+                    visitTimeOverrides = encodeVisitTimeOverrides(visitTimeOverrides),
                     visitTimeFrom = visitTimeFrom,
                     visitTimeTo = visitTimeTo,
                     excludeFromSupplyPlanning = excludeFromSupplyPlanning

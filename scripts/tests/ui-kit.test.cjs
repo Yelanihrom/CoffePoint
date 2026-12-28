@@ -12,6 +12,16 @@ function kotlinFiles(dir) {
   });
 }
 
+test('station create and settings share weekday visit hours editor', () => {
+  for (const name of ['StationCreateScreen', 'StationSettingsScreen']) {
+    const text = fs.readFileSync(path.join(source, `feature/station/ui/${name}.kt`), 'utf8');
+    assert.match(text, /import ru\.coffeepoint\.feature\.station\.component\.VisitHoursEditor/);
+    assert.match(text, /VisitHoursEditor\(/);
+    assert.doesNotMatch(text, /private fun (Editor)?VisitHoursSection/);
+  }
+  assert.ok(fs.readFileSync(path.join(root, 'docs/ui-kit.md'), 'utf8').includes('VisitHoursEditor'));
+});
+
 test('refill and supply have independent screens and reuse stock counters', () => {
   for (const relative of ['refill/ui/RefillStockScreen.kt', 'supply/ui/SupplyStockScreen.kt']) {
     const text = fs.readFileSync(path.join(source, 'feature/service', relative), 'utf8');
@@ -97,7 +107,6 @@ test('foreground data operations reuse the blocking loader', () => {
 
 test('warehouse and service intervals reuse the numeric input', () => {
   for (const relative of ['feature/warehouse/ui/WarehouseStockSettingsScreen.kt',
-    'feature/warehouse/ui/WarehouseStockScreen.kt',
     'feature/settings/ui/ServiceIntervalSettingsScreen.kt']) {
     const text = fs.readFileSync(path.join(source, relative), 'utf8');
     assert.match(text, /import ru\.coffeepoint\.shared\.component\.AppNumberInput/);
@@ -105,6 +114,18 @@ test('warehouse and service intervals reuse the numeric input', () => {
     assert.doesNotMatch(text, /\bOutlinedTextField\s*\(/);
   }
   assert.ok(fs.readFileSync(path.join(root, 'docs/ui-kit.md'), 'utf8').includes('AppNumberInput'));
+});
+
+test('warehouse and additional write off share the number stepper', () => {
+  for (const relative of ['feature/warehouse/ui/WarehouseStockScreen.kt',
+    'feature/service/supply/ui/AdditionalWarehouseWriteOffDialog.kt']) {
+    const text = fs.readFileSync(path.join(source, relative), 'utf8');
+    assert.match(text, /\bAppNumberStepper\s*\(/);
+    assert.doesNotMatch(text, /\bOutlinedTextField\s*\(/);
+  }
+  const stepper = fs.readFileSync(path.join(source, 'shared/component/AppNumberStepper.kt'), 'utf8');
+  assert.match(stepper, /AppNumberInput\(/);
+  assert.match(stepper, /CounterButton\(/);
 });
 
 test('station and dashboard share maintenance intervals and due-date calculation', () => {

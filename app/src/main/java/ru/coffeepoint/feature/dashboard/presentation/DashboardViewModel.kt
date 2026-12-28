@@ -7,6 +7,9 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.CancellationException
+import ru.coffeepoint.core.auth.UserRole
+import ru.coffeepoint.feature.station.model.syncErrorDialogMessage
 import ru.coffeepoint.core.data.local.entity.SupplyCatalogEntity
 import ru.coffeepoint.core.data.preferences.GoogleSheetsImportPreferences
 import ru.coffeepoint.core.data.repository.StationRepository
@@ -43,6 +46,54 @@ class DashboardViewModel(
     var isRefreshingData by mutableStateOf(false)
         private set
 
+    var isSavingComment by mutableStateOf(false)
+        private set
+    var commentSaveError by mutableStateOf<String?>(null)
+        private set
+    var commentSyncError by mutableStateOf<String?>(null)
+        private set
+    private var commentSyncStationId: Int? = null
+
+    fun clearCommentSaveError() { commentSaveError = null }
+    fun dismissCommentSyncError() { commentSyncError = null }
+
+    fun saveComment(stationId: Int, comment: String, role: UserRole, onSaved: () -> Unit) {
+        if (role != UserRole.MANAGER || isSavingComment || isRefreshingData) return
+        isSavingComment = true
+        commentSaveError = null
+        viewModelScope.launch {
+            try {
+                val synced = repository.updateComment(stationId, comment)
+                stations = repository.getStations()
+                onSaved()
+                if (!synced) {
+                    commentSyncStationId = stationId
+                    commentSyncError = stations.firstOrNull { it.station.id == stationId }?.syncErrorDialogMessage()
+                        ?: "Не удалось отправить комментарий"
+                }
+            } catch (cancelled: CancellationException) { throw cancelled }
+            catch (_: Exception) { commentSaveError = "Не удалось сохранить комментарий. Попробуйте ещё раз" }
+            finally { isSavingComment = false }
+        }
+    }
+
+    fun retryCommentSync(role: UserRole) {
+        val id = commentSyncStationId ?: return
+        if (role != UserRole.MANAGER || isSavingComment || isRefreshingData) return
+        isSavingComment = true
+        commentSyncError = null
+        viewModelScope.launch {
+            try {
+                val synced = repository.syncStationNow(id)
+                stations = repository.getStations()
+                if (!synced) commentSyncError = stations.firstOrNull { it.station.id == id }?.syncErrorDialogMessage()
+                    ?: "Не удалось отправить комментарий"
+            } catch (cancelled: CancellationException) { throw cancelled }
+            catch (_: Exception) { commentSyncError = "Не удалось отправить комментарий. Повторите синхронизацию" }
+            finally { isSavingComment = false }
+        }
+    }
+
     var lastGoogleSheetsImportText by mutableStateOf<String?>(null)
         private set
 
@@ -72,7 +123,7 @@ class DashboardViewModel(
 
     fun refreshData() {
 
-        if (isRefreshingData) return
+        if (isRefreshingData || isSavingComment) return
 
         viewModelScope.launch {
 

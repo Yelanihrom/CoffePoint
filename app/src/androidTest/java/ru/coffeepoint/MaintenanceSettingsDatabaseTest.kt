@@ -30,10 +30,12 @@ class MaintenanceSettingsDatabaseTest {
                 it.execSQL("DROP TABLE maintenance_settings")
                 it.execSQL("CREATE TABLE maintenance_settings (nodeType TEXT NOT NULL PRIMARY KEY, intervalDays INTEGER NOT NULL, salesLimit INTEGER NOT NULL)")
                 it.execSQL("INSERT INTO maintenance_settings VALUES ('MIXERS',45,500)")
+                it.execSQL("ALTER TABLE coffee_station DROP COLUMN visitTimeOverrides")
+                it.execSQL("ALTER TABLE coffee_station DROP COLUMN comment")
                 it.version = 41
             }
             val db = Room.databaseBuilder(context, AppDatabase::class.java, name)
-                .addMigrations(DatabaseProvider.MIGRATION_41_42).build()
+                .addMigrations(DatabaseProvider.MIGRATION_41_42, DatabaseProvider.MIGRATION_42_43, DatabaseProvider.MIGRATION_43_44).build()
             try {
                 val rule = db.maintenanceSettingsDao().getPending().single()
                 assertEquals(45, rule.intervalDays)
@@ -54,10 +56,12 @@ class MaintenanceSettingsDatabaseTest {
             }
             SQLiteDatabase.openDatabase(context.getDatabasePath(name).path, null, SQLiteDatabase.OPEN_READWRITE).use {
                 it.execSQL("DROP TABLE maintenance_settings")
+                it.execSQL("ALTER TABLE coffee_station DROP COLUMN visitTimeOverrides")
+                it.execSQL("ALTER TABLE coffee_station DROP COLUMN comment")
                 it.version = 40
             }
             val db = Room.databaseBuilder(context, AppDatabase::class.java, name)
-                .addMigrations(DatabaseProvider.MIGRATION_40_41, DatabaseProvider.MIGRATION_41_42).build()
+                .addMigrations(DatabaseProvider.MIGRATION_40_41, DatabaseProvider.MIGRATION_41_42, DatabaseProvider.MIGRATION_42_43, DatabaseProvider.MIGRATION_43_44).build()
             try {
                 val schema = JSONObject(instrumentation.context.assets.open("contracts/maintenance-settings-schema.json").bufferedReader().readText())
                 val expected = schema.getJSONArray("columns")

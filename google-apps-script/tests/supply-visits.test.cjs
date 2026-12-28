@@ -11,6 +11,19 @@ function app() {
 }
 const complete = (a, data = payload) => a.call('POST', {action: 'complete_supply_visit', data});
 
+test('Moscow January 1 boundary prices delayed visits by completion and preserves retries', () => {
+  const a = app();
+  require('node:vm').runInContext("Date.now = () => Date.parse('2027-01-03T00:00:00Z')", a.context);
+  const before = {...payload, completedAt: '2026-12-31T20:59:59.999Z'};
+  const old = complete(a, before);
+  assert.equal(old.data.earning.amount, 2000);
+  assert.deepEqual(complete(a, before), old);
+  const next = complete(a, {...payload, id: 'visit-2', completedAt: '2026-12-31T21:00:00Z'});
+  assert.equal(next.success, true);
+  assert.equal(next.data.earning.amount, 2500);
+  assert.equal(a.atomicBatches.length, 2);
+});
+
 test('completion atomically creates visit and server-priced earning without changing station', () => {
   const a = app();
   const station = JSON.stringify(a.sheets.coffee_station.rows);

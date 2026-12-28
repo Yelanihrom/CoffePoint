@@ -1,12 +1,10 @@
 package ru.coffeepoint.feature.station.ui
 
-import ru.coffeepoint.shared.component.AppTimePickerDialog
+import ru.coffeepoint.feature.station.component.VisitHoursEditor
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -20,7 +18,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Schedule
 import ru.coffeepoint.shared.component.AppDialog
 import ru.coffeepoint.shared.component.AppDialogButton
 import ru.coffeepoint.shared.component.DialogButtonStyle
@@ -31,7 +28,6 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -241,7 +237,7 @@ fun StationSettingsScreen(
 
 }
 
-@OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun MainSettingsSection(
     viewModel: StationSettingsViewModel
@@ -306,13 +302,17 @@ private fun MainSettingsSection(
                 onEmployeeSelected = viewModel::onEmployeeSelected
             )
 
-            VisitHoursSection(
+            VisitHoursEditor(
                 visitDays = viewModel.visitDays,
                 visitTimeFrom = viewModel.visitTimeFrom,
                 visitTimeTo = viewModel.visitTimeTo,
                 onDayToggled = viewModel::onVisitDayToggled,
                 onTimeFromChanged = viewModel::onVisitTimeFromChanged,
-                onTimeToChanged = viewModel::onVisitTimeToChanged
+                onTimeToChanged = viewModel::onVisitTimeToChanged,
+                overrides = viewModel.visitTimeOverrides,
+                onDayTimeChanged = viewModel::onVisitDayTimeChanged,
+                onResetDayTime = viewModel::resetVisitDayTime,
+                enabled = !viewModel.isSaving
             )
 
             SettingsCheckboxRow(
@@ -398,123 +398,6 @@ private fun EmployeeAssignmentDropdown(
 
 }
 
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun VisitHoursSection(
-    visitDays: String,
-    visitTimeFrom: String,
-    visitTimeTo: String,
-    onDayToggled: (Int) -> Unit,
-    onTimeFromChanged: (String) -> Unit,
-    onTimeToChanged: (String) -> Unit
-) {
-
-    var editingTimeFrom by remember { mutableStateOf<Boolean?>(null) }
-    editingTimeFrom?.let { from ->
-        AppTimePickerDialog(
-            value = if (from) visitTimeFrom else visitTimeTo,
-            onDismiss = { editingTimeFrom = null },
-            onSave = { value ->
-                if (from) onTimeFromChanged(value) else onTimeToChanged(value)
-                editingTimeFrom = null
-            }
-        )
-    }
-    val selectedDays = remember(visitDays) {
-        visitDays.toDaySet()
-    }
-
-    Column(
-        verticalArrangement = Arrangement.spacedBy(10.dp)
-    ) {
-
-        Text(
-            text = "Часы посещения",
-            style = MaterialTheme.typography.titleMedium
-        )
-
-        Text(
-            text = "Доступные дни",
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-
-        FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp)
-        ) {
-
-            visitDayOptions.forEach { option ->
-
-                FilterChip(
-                    selected = selectedDays.contains(option.number),
-                    onClick = {
-                        onDayToggled(option.number)
-                    },
-                    label = {
-                        Text(option.title)
-                    }
-                )
-
-            }
-
-        }
-
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-
-            VisitTimeButton(
-                modifier = Modifier.weight(1f),
-                label = "С",
-                value = visitTimeFrom,
-                onClick = {
-                    editingTimeFrom = true
-                }
-            )
-
-            VisitTimeButton(
-                modifier = Modifier.weight(1f),
-                label = "До",
-                value = visitTimeTo,
-                onClick = {
-                    editingTimeFrom = false
-                }
-            )
-
-        }
-
-    }
-
-}
-
-@Composable
-private fun VisitTimeButton(
-    modifier: Modifier,
-    label: String,
-    value: String,
-    onClick: () -> Unit
-) {
-
-    OutlinedButton(
-        modifier = modifier,
-        onClick = onClick
-    ) {
-
-        Icon(
-            imageVector = Icons.Default.Schedule,
-            contentDescription = null
-        )
-
-        Text(
-            text = "$label $value",
-            modifier = Modifier.padding(start = 8.dp)
-        )
-
-    }
-
-}
 
 @Composable
 private fun LimitsSettingsSection(
@@ -830,27 +713,6 @@ private fun SettingsCheckboxRow(
 
 }
 
-private fun String.toDaySet(): Set<Int> {
-    return split(",")
-        .mapNotNull { value -> value.trim().toIntOrNull() }
-        .filter { day -> day in 1..7 }
-        .toSet()
-}
-
-private data class VisitDayOption(
-    val number: Int,
-    val title: String
-)
-
-private val visitDayOptions = listOf(
-    VisitDayOption(1, "Пн"),
-    VisitDayOption(2, "Вт"),
-    VisitDayOption(3, "Ср"),
-    VisitDayOption(4, "Чт"),
-    VisitDayOption(5, "Пт"),
-    VisitDayOption(6, "Сб"),
-    VisitDayOption(7, "Вс")
-)
 
 private enum class StationSettingsTab(
     val title: String

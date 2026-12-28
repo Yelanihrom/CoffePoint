@@ -1,25 +1,13 @@
 package ru.coffeepoint.feature.station.model
 
 fun CoffeeStation.visitScheduleText(): String {
-    val days = visitDays.toDayNumbers()
-    val daysText = days.toDaysText()
-    val timeText = if (visitTimeFrom.isNotBlank() && visitTimeTo.isNotBlank()) {
-        "$visitTimeFrom-$visitTimeTo"
-    } else {
-        ""
-    }
-
-    return listOf(daysText, timeText)
-        .filter { value -> value.isNotBlank() }
-        .joinToString(" ")
-}
-
-private fun String.toDayNumbers(): List<Int> {
-    return split(",")
-        .mapNotNull { value -> value.trim().toIntOrNull() }
-        .filter { day -> day in 1..7 }
-        .distinct()
-        .sorted()
+    val days = visitDayNumbers(visitDays)
+    if (days.isEmpty()) return "Посещение недоступно"
+    val overrides = decodeVisitTimeOverrides(visitTimeOverrides)
+    return days.groupBy { overrides[it] ?: VisitTimeWindow(visitTimeFrom, visitTimeTo) }
+        .entries.joinToString("\n") { (window, group) ->
+            "${group.toDaysText()} ${window.from}-${window.to}"
+        }
 }
 
 private fun List<Int>.toDaysText(): String {

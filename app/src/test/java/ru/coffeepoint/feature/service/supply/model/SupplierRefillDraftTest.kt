@@ -9,6 +9,36 @@ import ru.coffeepoint.feature.station.model.StationSettings
 import ru.coffeepoint.feature.warehouse.model.WarehouseItemType
 
 class SupplierRefillDraftTest {
+    @Test fun `extra write off adds to warehouse consumption without changing station`() {
+        val lines = createSupplierRefillLines(original, settings).map {
+            it.withAdded(if (it.type == WarehouseItemType.Cups) 8 else 0)
+        }
+        val inventory = lines.actualInventory(original)
+        val total = combineWarehouseWriteOff(lines.warehouseWriteOff(RefillSource.Warehouse), mapOf("cups" to 50, "lids" to 10))!!
+        assertEquals(mapOf("cups" to 58, "lids" to 10), total)
+        assertEquals(12, inventory.cups)
+        assertEquals(inventory, lines.actualInventory(original))
+        assertTrue(warehouseShortages(total, mapOf("cups" to 58, "lids" to 10)).isEmpty())
+        assertEquals(setOf("cups"), warehouseShortages(total, mapOf("cups" to 57, "lids" to 10)))
+    }
+
+    @Test fun `extra consumption is from warehouse even for external station purchase`() {
+        val lines = createSupplierRefillLines(original, settings)
+        assertEquals(mapOf("cups" to 5), combineWarehouseWriteOff(
+            lines.warehouseWriteOff(RefillSource.ExternalPurchase), mapOf("cups" to 5)))
+        assertEquals(lines.warehouseWriteOff(RefillSource.Warehouse), combineWarehouseWriteOff(
+            lines.warehouseWriteOff(RefillSource.Warehouse), emptyMap()))
+    }
+
+    @Test fun `extra consumption rejects sugar unknown types negative values and overflow`() {
+        assertNull(combineWarehouseWriteOff(emptyMap(), mapOf("sugar" to 1)))
+        assertNull(combineWarehouseWriteOff(emptyMap(), mapOf("unknown" to 1)))
+        assertNull(combineWarehouseWriteOff(emptyMap(), mapOf("cups" to -1)))
+        assertNull(combineWarehouseWriteOff(mapOf("cups" to Int.MAX_VALUE), mapOf("cups" to 1)))
+        assertEquals(mapOf("cups" to Int.MAX_VALUE), combineWarehouseWriteOff(emptyMap(), mapOf("cups" to Int.MAX_VALUE)))
+        assertEquals(emptyMap<String, Int>(), combineWarehouseWriteOff(emptyMap(), mapOf("cups" to 0)))
+    }
+
     @Test fun `sugar is absent from both refill stages and remains unchanged until completion`() {
         val lines = createSupplierRefillLines(original, settings).map {
             it.withAdded(if (it.type == WarehouseItemType.Sugar) 2 else 0)

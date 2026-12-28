@@ -40,6 +40,22 @@ function getFullSyncData(entities, stationId) {
   };
 }
 
+function normalizeVisitTimeOverrides_(raw) {
+  let value;
+  try { value = JSON.parse(raw || '{}'); }
+  catch (_) { throw createHttpError(400, 'Invalid visitTimeOverrides JSON'); }
+  const time = /^(?:[01]\d|2[0-3]):[0-5]\d$/;
+  if (!value || typeof value !== 'object' || Array.isArray(value) ||
+      Object.keys(value).some(day => !/^[1-7]$/.test(day) || !value[day] ||
+        typeof value[day] !== 'object' || Array.isArray(value[day]) ||
+        Object.keys(value[day]).some(key => key !== 'from' && key !== 'to') ||
+        typeof value[day].from !== 'string' || typeof value[day].to !== 'string' ||
+        !time.test(value[day].from) || !time.test(value[day].to))) {
+    throw createHttpError(400, 'Invalid visitTimeOverrides');
+  }
+  return JSON.stringify(value);
+}
+
 function parseEntities(entities) {
   if (!entities) {
     return new Set([
@@ -108,6 +124,10 @@ function upsertEntities(entityName, dataItems) {
       seenKeys.add(normalizedKey);
 
       data = Object.assign({}, data);
+      if (sheetConfig.name === SHEETS.COFFEE_STATION.name &&
+          Object.prototype.hasOwnProperty.call(data, 'visitTimeOverrides')) {
+        data.visitTimeOverrides = normalizeVisitTimeOverrides_(data.visitTimeOverrides);
+      }
       if (sheetConfig.name === SHEETS.MAINTENANCE_SETTINGS.name) {
         if (Object.keys(data).some(key => !sheetConfig.headers.includes(key))) {
           throw createHttpError(400, 'Unknown maintenance setting field');

@@ -60,7 +60,9 @@ object DatabaseProvider {
                     MIGRATION_38_39,
                     MIGRATION_39_40,
                     MIGRATION_40_41,
-                    MIGRATION_41_42
+                    MIGRATION_41_42,
+                    MIGRATION_42_43,
+                    MIGRATION_43_44
                 )
                 .addCallback(object : RoomDatabase.Callback() {
                     override fun onOpen(db: SupportSQLiteDatabase) {
@@ -74,6 +76,18 @@ object DatabaseProvider {
 
         }
 
+    }
+
+    internal val MIGRATION_43_44 = object : Migration(43, 44) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL("ALTER TABLE coffee_station ADD COLUMN comment TEXT NOT NULL DEFAULT ''")
+        }
+    }
+
+    internal val MIGRATION_42_43 = object : Migration(42, 43) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL("ALTER TABLE coffee_station ADD COLUMN visitTimeOverrides TEXT NOT NULL DEFAULT '{}'")
+        }
     }
 
     internal val MIGRATION_41_42 = object : Migration(41, 42) {

@@ -72,7 +72,9 @@ import ru.coffeepoint.feature.dashboard.model.SupplyStockFilter
 import ru.coffeepoint.feature.dashboard.presentation.DashboardViewModel
 import ru.coffeepoint.feature.supplycatalog.component.SupplyCatalogQuickInfoDialog
 import ru.coffeepoint.shared.component.SyncSendingOverlay
-import ru.coffeepoint.shared.component.rememberServiceIntervals
+import ru.coffeepoint.feature.station.component.StationCommentDialog
+import ru.coffeepoint.shared.component.SyncSendingErrorDialog
+import ru.coffeepoint.shared.component.savedLocallySyncMessage
 
 @Composable
 fun DashboardScreen(
@@ -90,7 +92,6 @@ fun DashboardScreen(
 ) {
 
     val viewModel: DashboardViewModel = viewModel()
-    val serviceIntervals = rememberServiceIntervals()
 
     LaunchedEffect(Unit) {
         viewModel.loadStations()
@@ -114,6 +115,22 @@ fun DashboardScreen(
     var selectedSupplyFilter by remember { mutableStateOf(SupplyStockFilter.ALL) }
     var warehouseStockExpanded by remember { mutableStateOf(false) }
     var quickCatalogItemType by remember { mutableStateOf<String?>(null) }
+    var editingCommentId by remember { mutableStateOf<Int?>(null) }
+    if (isManager) {
+        editingCommentId?.let { id ->
+            stations.firstOrNull { it.station.id == id }?.let { detail ->
+                StationCommentDialog(id, detail.station.comment, enabled = !viewModel.isSavingComment,
+                    error = viewModel.commentSaveError,
+                    onDismiss = { editingCommentId = null; viewModel.clearCommentSaveError() },
+                    onSave = { text -> viewModel.saveComment(id, text, role) { editingCommentId = null } })
+            }
+        }
+        viewModel.commentSyncError?.let { message ->
+            SyncSendingErrorDialog(title = "Изменения сохранены на устройстве", message = savedLocallySyncMessage(message),
+                onDismiss = viewModel::dismissCommentSyncError, onRetry = { viewModel.retryCommentSync(role) })
+        }
+    }
+    if (viewModel.isSavingComment) SyncSendingOverlay()
     val currentMode = when {
         isManager -> {
             when (selectedMode) {
@@ -446,8 +463,10 @@ fun DashboardScreen(
                     showSyncStatus = true,
                     showStationStatus = !isSupplyView,
                     showTerminalInfo = isManager && !isSupplyView,
-                    showSupplyOperatorTechService = isSupplyView,
-                    serviceIntervals = serviceIntervals,
+                    onEditComment = if (isManager) ({
+                        viewModel.clearCommentSaveError()
+                        editingCommentId = detail.station.id
+                    }) else null,
                     onSupplyItemClick = { item ->
                         quickCatalogItemType = item.itemType
                     },
