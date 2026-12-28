@@ -14,8 +14,10 @@
 | --- | --- | --- |
 | `AppMenuItem` | Строка подраздела с иконкой и стрелкой; настройки и меню аналитики | [AppMenuItem.kt](../app/src/main/java/ru/coffeepoint/shared/component/AppMenuItem.kt) |
 | `AppNumberInput` | Целочисленное поле с цифровой клавиатурой; пределы склада и сроки обслуживания | [AppNumberInput.kt](../app/src/main/java/ru/coffeepoint/shared/component/AppNumberInput.kt) |
+| `AppNumberStepper` | Числовое поле между кнопками −/+; склад и дополнительное списание | [AppNumberStepper.kt](../app/src/main/java/ru/coffeepoint/shared/component/AppNumberStepper.kt) |
 | `AppPeriodSelector` | Пара полей «С / По» для периода; заработок и аналитика | [AppPeriodSelector.kt](../app/src/main/java/ru/coffeepoint/shared/component/AppPeriodSelector.kt) |
 | `AppPeriodDateField` | Одиночное поле даты в том же стиле | [AppPeriodSelector.kt](../app/src/main/java/ru/coffeepoint/shared/component/AppPeriodSelector.kt) |
+| `VisitHoursEditor` (station) | Общие часы недели и индивидуальное время доступных дней; создание и настройки станции | [VisitHoursEditor.kt](../app/src/main/java/ru/coffeepoint/feature/station/component/VisitHoursEditor.kt) |
 | `AppDialog`, `AppDialogActions`, `AppDialogButton` | Окна и их действия | [AppDialogs.kt](../app/src/main/java/ru/coffeepoint/shared/component/AppDialogs.kt) |
 | `AppDatePickerDialog`, `AppTimePickerDialog` | Подтверждение выбора даты/времени | [AppDialogs.kt](../app/src/main/java/ru/coffeepoint/shared/component/AppDialogs.kt) |
 | `SyncSendingOverlay` | Блокирующая загрузка или сохранение данных на активном экране | [SyncSendingFeedback.kt](../app/src/main/java/ru/coffeepoint/shared/component/SyncSendingFeedback.kt) |
@@ -45,6 +47,18 @@
 в равных колонках с промежутком 12dp. Сохранение обоих параметров атомарное;
 проверка диапазонов остаётся во ViewModel.
 
+## Часы посещения
+
+Редактор использует общий `AppTimePickerDialog`. Общее время применяется к дням
+без исключений; индивидуальная пара сохраняется при его изменении. Стрелка
+возврата у дня удаляет исключение. Недоступный день скрывает поля времени,
+не уничтожая настройку. `enabled=false` блокирует действия при сохранении.
+Создание и настройки станции используют один редактор.
+В обычной ширине день и пара времени находятся в одной строке, без повторения
+иконок часов и «С/До» у каждого дня. Кнопки сохраняют зону нажатия 48dp;
+у всех строк одинаковое место для возврата общего времени. Уже 300dp или при
+крупном системном шрифте пара переносится ниже, чтобы время не обрезалось.
+
 ## Выбор периода
 
 `AppPeriodSelector` принимает готовые строки дат, два callback и `enabled`.
@@ -69,6 +83,22 @@ feature определяет правила дат, обработчики и в
 общий селектор, а не возвращают прежние приватные реализации.
 
 ## Модальные окна
+
+`StationCommentDialog` — `AppDialog` с многострочным `OutlinedTextField`,
+заголовком и подписью поля «Заметка для снабженца»; в карточке текст под «Заметка».
+«Сохранить»/«Отменить». Пустое значение допустимо (очистка комментария).
+Черновик хранится отдельно от данных станции, при сохранении элементы блокируются;
+экран использует `SyncSendingOverlay`. Иконка комментария в карточке появляется
+только при переданном `onEditComment`; Dashboard передаёт его только Управляющему.
+
+`AdditionalWarehouseWriteOffDialog` (supply) использует `AppDialog`,
+`AppDialogButton` и общий `AppNumberStepper`. Восемь позиций без сахара,
+плитки в двух равных колонках, поле занимает оставшуюся ширину между −/+.
+У окна включён `AppDialog(wide=true)` (12dp от краёв, максимум 560dp), остальные
+диалоги сохраняют прежнюю ширину. Заголовки плиток допускают две строки.
+Под полем только «Склад: остаток», без количества для станции.
+Иконки и ручной ввод, суммарная проверка с пополнением станции. Кнопка «Применить»
+передаёт только черновик, без БД/сети. Отмена не применяет правки.
 
 Общие компоненты находятся в
 [AppDialogs.kt](../app/src/main/java/ru/coffeepoint/shared/component/AppDialogs.kt).

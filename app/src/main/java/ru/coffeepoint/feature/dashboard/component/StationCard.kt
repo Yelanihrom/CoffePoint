@@ -18,6 +18,15 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.TooltipBox
+import androidx.compose.material3.TooltipDefaults
+import androidx.compose.material3.PlainTooltip
+import androidx.compose.material3.rememberTooltipState
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Comment
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -26,7 +35,6 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import ru.coffeepoint.R
 import ru.coffeepoint.core.status.StationStatusSeverity
 import ru.coffeepoint.core.status.statusSeverity
 import ru.coffeepoint.feature.dashboard.model.DashboardMode
@@ -35,16 +43,14 @@ import ru.coffeepoint.feature.dashboard.model.iconRes
 import ru.coffeepoint.feature.dashboard.model.isCritical
 import ru.coffeepoint.feature.dashboard.model.isWarning
 import ru.coffeepoint.feature.dashboard.model.supplyItems
-import ru.coffeepoint.feature.dashboard.model.supplyOperatorTechServiceDashboardItems
 import ru.coffeepoint.feature.station.model.StationDetail
 import ru.coffeepoint.feature.station.model.hasSyncError
 import ru.coffeepoint.feature.station.model.isFullySynced
 import ru.coffeepoint.feature.station.model.isSyncPending
 import ru.coffeepoint.feature.station.model.visitScheduleText
 import ru.coffeepoint.shared.component.SyncStatusIcon
-import ru.coffeepoint.feature.station.model.ServiceIntervals
 
-@OptIn(ExperimentalLayoutApi::class)
+@OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
 @Composable
 fun StationCard(
     detail: StationDetail,
@@ -52,9 +58,8 @@ fun StationCard(
     showSyncStatus: Boolean,
     showStationStatus: Boolean,
     showTerminalInfo: Boolean,
-    showSupplyOperatorTechService: Boolean = false,
-    serviceIntervals: ServiceIntervals = ServiceIntervals(),
     onSupplyItemClick: (SupplyItem) -> Unit = {},
+    onEditComment: (() -> Unit)? = null,
     onClick: () -> Unit = {}
 ) {
 
@@ -84,6 +89,14 @@ fun StationCard(
                         modifier = Modifier.weight(1f)
                     )
 
+                    if (onEditComment != null) {
+                        TooltipBox(positionProvider = TooltipDefaults.rememberPlainTooltipPositionProvider(),
+                            tooltip = { PlainTooltip { Text("Заметка для снабженца") } }, state = rememberTooltipState()) {
+                            IconButton(onClick = onEditComment) {
+                                Icon(Icons.AutoMirrored.Filled.Comment, contentDescription = "Редактировать заметку")
+                            }
+                        }
+                    }
                     if (showSyncStatus) {
                         SyncStatusIcon(
                             contentDescription = when {
@@ -143,8 +156,12 @@ fun StationCard(
                             detail = detail,
                             onSupplyItemClick = onSupplyItemClick
                         )
-                        if (showSupplyOperatorTechService) {
-                            SupplyOperatorTechServiceInfo(detail, serviceIntervals)
+                        if (station.comment.isNotBlank()) {
+                            Spacer(Modifier.height(12.dp))
+                            Text("Заметка", style = MaterialTheme.typography.bodyMedium,
+                                fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Spacer(Modifier.height(4.dp))
+                            Text(station.comment, style = MaterialTheme.typography.bodyMedium)
                         }
                     }
                 }
@@ -283,99 +300,6 @@ private fun SupplyInfo(
 
     }
 
-}
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun SupplyOperatorTechServiceInfo(
-    detail: StationDetail,
-    intervals: ServiceIntervals
-) {
-
-    val techServiceItems = detail.supplyOperatorTechServiceDashboardItems(intervals)
-
-    Spacer(modifier = Modifier.height(12.dp))
-
-    Text(
-        text = "К обслуживанию",
-        style = MaterialTheme.typography.bodyMedium,
-        fontWeight = FontWeight.SemiBold,
-        color = MaterialTheme.colorScheme.onSurfaceVariant
-    )
-
-    Spacer(modifier = Modifier.height(8.dp))
-
-    if (techServiceItems.isEmpty()) {
-
-        Text(
-            text = "Обслуживание не требуется",
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-
-    } else {
-
-        FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-
-            techServiceItems.forEach { item ->
-                TechServiceChip(title = item.title)
-            }
-
-        }
-
-    }
-
-}
-
-@Composable
-private fun TechServiceChip(
-    title: String
-) {
-
-    val iconRes = techServiceIconRes(title)
-
-    Surface(
-        color = MaterialTheme.colorScheme.surface,
-        contentColor = MaterialTheme.colorScheme.onSurface,
-        shape = MaterialTheme.shapes.small
-    ) {
-
-        Row(
-            modifier = Modifier.padding(
-                horizontal = 10.dp,
-                vertical = 6.dp
-            ),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            if (iconRes != null) {
-                Image(
-                    painter = painterResource(id = iconRes),
-                    contentDescription = title,
-                    modifier = Modifier.size(30.dp)
-                )
-            }
-
-            Text(
-                text = title,
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-
-    }
-
-}
-
-private fun techServiceIconRes(title: String): Int? {
-    return when (title) {
-        "\u041c\u0438\u043a\u0441\u0435\u0440\u044b" -> R.drawable.ic_tech_mixers
-        "\u041a\u043e\u043d\u0442\u0435\u0439\u043d\u0435\u0440 \u0436\u0438\u0434\u043a\u0438\u0445 \u043e\u0442\u0445\u043e\u0434\u043e\u0432" -> R.drawable.ic_tech_liquid_waste_container
-        else -> null
-    }
 }
 
 @Composable

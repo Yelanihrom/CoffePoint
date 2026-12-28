@@ -45,9 +45,23 @@ class SupplyStockViewModel(application: Application) : AndroidViewModel(applicat
     var warehouseError by mutableStateOf<String?>(null)
         private set
 
-    val shortages: Set<String> get() = warehouseShortages(refillLines.warehouseWriteOff(selectedSource), warehouseQuantities)
+    var additionalWriteOff by mutableStateOf<Map<String, Int>>(emptyMap())
+        private set
+
+    val totalWriteOff: Map<String, Int>? get() = combineWarehouseWriteOff(
+        refillLines.warehouseWriteOff(selectedSource), additionalWriteOff)
+
+    fun applyAdditionalWriteOff(quantities: Map<String, Int>) {
+        if (isSaving || hasSavedLocally || !isRefilling) return
+        val total = combineWarehouseWriteOff(refillLines.warehouseWriteOff(selectedSource), quantities) ?: return
+        if (warehouseShortages(total.filterKeys { (quantities[it] ?: 0) > 0 }, warehouseQuantities).isNotEmpty()) return
+        additionalWriteOff = quantities.filterValues { it > 0 }
+        warehouseError = null
+    }
+
+    val shortages: Set<String> get() = warehouseShortages(totalWriteOff ?: emptyMap(), warehouseQuantities)
     val canProceed: Boolean get() = !isSaving && station != null &&
-        (!isRefilling || hasSavedLocally || shortages.isEmpty())
+        (!isRefilling || hasSavedLocally || (totalWriteOff != null && shortages.isEmpty()))
 
     fun loadStation(stationId: Int) {
         if (station != null || loading) return
@@ -103,7 +117,7 @@ class SupplyStockViewModel(application: Application) : AndroidViewModel(applicat
         showSyncError = false
         viewModelScope.launch {
             try {
-                val writeOff = refillLines.warehouseWriteOff(selectedSource)
+                val writeOff = totalWriteOff ?: return@launch
                 if (!hasSavedLocally) {
                     when (val result = refillRepository.saveLocally(detail, refillLines.actualInventory(detail.inventory), writeOff)) {
                         is SupplierRefillSaveResult.Shortage -> {

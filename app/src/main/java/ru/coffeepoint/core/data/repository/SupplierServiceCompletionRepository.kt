@@ -10,7 +10,7 @@ import ru.coffeepoint.core.data.local.entity.StationMaintenanceEntity
 import ru.coffeepoint.feature.station.model.TechServiceNode
 import java.time.Instant
 import java.time.ZoneId
-import java.time.format.DateTimeFormatter
+import java.time.LocalDate
 
 class SupplierServiceCompletionRepository(
     private val db: AppDatabase,
@@ -75,7 +75,7 @@ class SupplierServiceCompletionRepository(
                 type = "EARNING",
                 operationDate = timestamp,
                 periodFrom = null, periodTo = null, salesCount = null,
-                amount = EARNINGS_PER_VISIT,
+                amount = earningsForVisit(completedAt),
                 comment = "",
                 createdAt = timestamp, updatedAt = timestamp,
                 isSynced = false, isLocalOnly = true,
@@ -86,7 +86,15 @@ class SupplierServiceCompletionRepository(
     }
 
     companion object {
-        const val EARNINGS_PER_VISIT = 2000
+        const val EARNINGS_PER_VISIT = 2500
+        const val PREVIOUS_EARNINGS_PER_VISIT = 2000
+        private val rateFrom = LocalDate.of(2027, 1, 1)
+        private val rateZone = ZoneId.of("Europe/Moscow")
+
+        fun earningsForVisit(completedAt: Instant): Int =
+            if (completedAt.atZone(rateZone).toLocalDate() >= rateFrom) EARNINGS_PER_VISIT
+            else PREVIOUS_EARNINGS_PER_VISIT
+
         const val SUGAR_AFTER_SERVICE = 2
     }
 }

@@ -16,6 +16,22 @@ function transactions(app) {
   return app.sheets.employees_transactions.rows.slice(1).map((_, i) => app.sheets.employees_transactions.object(i + 2));
 }
 
+test('operator rate changes to 18 on January 1 using the sales date even on retry', () => {
+  const app = createHarness();
+  app.sheets.employees_transactions.seed([]);
+  const calculate = (date, count) => {
+    report(app, count);
+    app.context.processDailyEarningsDates_([date], true);
+    return transactions(app).find(row => row.id === 'AUTO-EARNING-1-' + date);
+  };
+  assert.equal(calculate('2026-12-31', 12).amount, 180);
+  assert.equal(calculate('2027-01-01', 12).amount, 216);
+  assert.equal(calculate('2027-01-02', 12).amount, 216);
+  assert.equal(calculate('2026-12-31', 13).amount, 195);
+  assert.equal(calculate('2027-01-01', 13).amount, 234);
+  assert.equal(transactions(app).length, 3);
+});
+
 test('daily trigger creates operator earning from the real Vendista report contract alongside supplier earnings', () => {
   const app = createHarness();
   app.sheets.employees.seed([

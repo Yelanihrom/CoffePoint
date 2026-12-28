@@ -12,10 +12,10 @@ import ru.coffeepoint.ui.theme.CoffeePointTheme
 class FullSupplyStationCardTest {
     @get:Rule val compose = createComposeRule()
 
-    private fun show(excluded: Boolean = false) {
+    private fun show(excluded: Boolean = false, mixerDate: String = "01.01.2999") {
         val detail = StationDetail(
             CoffeeStation(id = 1, name = "Station", lastServiceDate = "", salesAfterService = 0,
-                excludeFromSupplyPlanning = excluded, mixersServiceDate = "01.01.2999"),
+                excludeFromSupplyPlanning = excluded, mixersServiceDate = mixerDate),
             StationInventory(10, 10, 10, 10, 10, 10, 10, 10),
             StationSettings(cupsMax = 10, lidsMax = 10, coffeeMax = 10, milkMax = 10,
                 chocolateMax = 10, toppingMax = 10)
@@ -31,6 +31,15 @@ class FullSupplyStationCardTest {
         show()
         compose.onNodeWithText("Станция полностью загружена").assertIsDisplayed()
         compose.onNodeWithText("Необходимо закупить").assertDoesNotExist()
+        compose.onNodeWithText("К обслуживанию").assertDoesNotExist()
+        compose.onNodeWithText("Обслуживание не требуется").assertDoesNotExist()
+    }
+
+    @Test fun overdueMixersDoNotShowMaintenanceBlockInSupplyList() {
+        show(mixerDate = "01.01.2000")
+        compose.onNodeWithText("К обслуживанию").assertDoesNotExist()
+        compose.onNodeWithText("Обслуживание не требуется").assertDoesNotExist()
+        compose.onNodeWithText("Миксеры").assertDoesNotExist()
     }
 
     @Test fun excludedStationIsNotReportedAsFullyLoaded() {

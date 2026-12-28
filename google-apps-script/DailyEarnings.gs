@@ -1,6 +1,8 @@
 const DAILY_EARNINGS_CONFIG = {
   timezone: CONFIG.TIMEZONE,
-  earningsPerSale: 15,
+  earningsPerSale: 18,
+  previousEarningsPerSale: 15,
+  earningsRateFrom: '2027-01-01',
   triggerHandler: 'recordYesterdayDailyEarnings',
 };
 
@@ -65,7 +67,7 @@ function processDailyEarningsDates_(dates, refreshExistingDailyRows, optContext)
         periodFrom: date,
         periodTo: date,
         salesCount: salesCount,
-        amount: salesCount * DAILY_EARNINGS_CONFIG.earningsPerSale,
+        amount: salesCount * operatorEarningsRateForDate_(date),
         comment: 'Автоматическое начисление по продажам Vendista',
         createdAt: existingDailyRow && existingDailyRow.createdAt
           ? existingDailyRow.createdAt
@@ -87,6 +89,12 @@ function processDailyEarningsDates_(dates, refreshExistingDailyRows, optContext)
   }
 
   Logger.log('Daily earning rows inserted/updated: ' + rowsWritten);
+}
+
+function operatorEarningsRateForDate_(date) {
+  return date >= DAILY_EARNINGS_CONFIG.earningsRateFrom
+    ? DAILY_EARNINGS_CONFIG.earningsPerSale
+    : DAILY_EARNINGS_CONFIG.previousEarningsPerSale;
 }
 
 function loadDailyEarningsContext_() {

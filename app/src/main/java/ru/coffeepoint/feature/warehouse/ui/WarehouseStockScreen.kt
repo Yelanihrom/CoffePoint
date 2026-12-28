@@ -42,8 +42,7 @@ import ru.coffeepoint.feature.warehouse.model.WarehouseStockAdjustment
 import ru.coffeepoint.feature.warehouse.presentation.WarehouseStockViewModel
 import ru.coffeepoint.feature.supplycatalog.component.SupplyCatalogQuickInfoDialog
 import ru.coffeepoint.shared.component.BottomActionBar
-import ru.coffeepoint.shared.component.AppNumberInput
-import ru.coffeepoint.shared.component.CounterButton
+import ru.coffeepoint.shared.component.AppNumberStepper
 import ru.coffeepoint.shared.component.SyncSendingErrorDialog
 import ru.coffeepoint.shared.component.SyncSendingOverlay
 
@@ -227,31 +226,12 @@ private fun WarehouseStockCard(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.Center
-                ) {
-                    CounterButton(
-                        text = "-",
-                        onClick = onMinus,
-                        enabled = adjustment.canChangeBy(-1)
-                    )
-
-                    AppNumberInput(
-                        value = adjustment.input,
-                        onValueChange = onInputChange,
-                        modifier = Modifier.weight(1f).padding(horizontal = 4.dp),
-                        allowSigned = true,
-                        isError = !adjustment.isValid
-                    )
-
-                    CounterButton(
-                        text = "+",
-                        onClick = onPlus,
-                        enabled = adjustment.canChangeBy(1)
-                    )
-                }
+                AppNumberStepper(
+                    value = adjustment.input, onValueChange = onInputChange,
+                    onMinus = onMinus, onPlus = onPlus,
+                    canDecrease = adjustment.canChangeBy(-1), canIncrease = adjustment.canChangeBy(1),
+                    allowSigned = true, isError = !adjustment.isValid
+                )
                 Text(
                     text = if (adjustment.isValid) "Итого: ${adjustment.resultQuantity}" else "Недопустимое изменение",
                     style = MaterialTheme.typography.bodyMedium,

@@ -31,7 +31,6 @@ import ru.coffeepoint.feature.settings.presentation.ServiceIntervalSettingsViewM
 import ru.coffeepoint.feature.settings.ui.ServiceIntervalSettingsContent
 import ru.coffeepoint.feature.settings.ui.SettingsScreen
 import ru.coffeepoint.feature.station.model.*
-import ru.coffeepoint.shared.component.rememberServiceIntervals
 import ru.coffeepoint.ui.theme.CoffeePointTheme
 import java.io.File
 import java.time.LocalDate
@@ -84,7 +83,7 @@ class ServiceIntervalSettingsTest {
         file.outputStream().use { compose.onRoot().captureToImage().asAndroidBitmap().compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
 
-    @Test fun savedIntervalsPersistAndCardAndNotificationSelectionUseThem() {
+    @Test fun savedIntervalsAffectNotificationsButDoNotRestoreRemovedCardBlock() {
         val db = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java).build()
         val store = ServiceIntervalRepository(db)
         try {
@@ -94,14 +93,12 @@ class ServiceIntervalSettingsTest {
                 StationInventory(0, 0, 0, 0, 0, 0, 0, 0),
                 StationSettings(cupsMax = 0, lidsMax = 0, coffeeMax = 0, milkMax = 0, chocolateMax = 0, toppingMax = 0))
             compose.setContent {
-                val intervals = rememberServiceIntervals(store)
-                CoffeePointTheme { StationCard(detail, DashboardMode.SUPPLY, false, false, false,
-                    showSupplyOperatorTechService = true, serviceIntervals = intervals) }
+                CoffeePointTheme { StationCard(detail, DashboardMode.SUPPLY, false, false, false) }
             }
-            compose.onNodeWithText("Обслуживание не требуется").assertIsDisplayed()
+            compose.onNodeWithText("К обслуживанию").assertDoesNotExist()
+            compose.onNodeWithText("Обслуживание не требуется").assertDoesNotExist()
             runBlocking { store.save(ServiceIntervals(ServiceIntervals().values + (TechServiceNode.MIXERS to 10))) }
-            compose.waitUntil { compose.onAllNodesWithText("Миксеры").fetchSemanticsNodes().isNotEmpty() }
-            compose.onNodeWithText("Миксеры").assertIsDisplayed()
+            compose.onNodeWithText("Миксеры").assertDoesNotExist()
             val restored = runBlocking { store.read() }
             assertEquals(10, restored[TechServiceNode.MIXERS])
             assertEquals(listOf("Миксеры"), detail.supplyAttentionTechServiceDashboardItems(UserRole.MANAGER, restored) { true }.map { it.title })

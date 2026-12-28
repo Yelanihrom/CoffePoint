@@ -28,6 +28,25 @@ import ru.coffeepoint.ui.theme.CoffeePointTheme
 import java.io.File
 
 class SupplierRefillInstrumentedTest {
+    @Test fun extraWriteOffAndStationRefillCommitTogetherAndShortageWritesNothing(): Unit = runBlocking {
+        val db = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java).build()
+        try {
+            seed(db, 20)
+            val total = checkNotNull(ru.coffeepoint.feature.service.supply.model.combineWarehouseWriteOff(
+                mapOf("cups" to 8), mapOf("cups" to 5)))
+            val repository = SupplierRefillRepository(db)
+            val original = db.stationInventoryDao().getByStationId(908070)!!
+            assertTrue(repository.saveLocally(detail(), detail().inventory.copy(cups = 12),
+                mapOf("cups" to 21)) is SupplierRefillSaveResult.Shortage)
+            assertEquals(original, db.stationInventoryDao().getByStationId(908070))
+            assertEquals(20, db.warehouseStockDao().getAll().single { it.itemType == "cups" }.quantity)
+            assertEquals(SupplierRefillSaveResult.Saved,
+                repository.saveLocally(detail(), detail().inventory.copy(cups = 12), total))
+            assertEquals(12, db.stationInventoryDao().getByStationId(908070)!!.cups)
+            assertEquals(7, db.warehouseStockDao().getAll().single { it.itemType == "cups" }.quantity)
+        } finally { db.close() }
+    }
+
     @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
     private val context get() = InstrumentationRegistry.getInstrumentation().targetContext
     private fun detail() = StationDetail(
@@ -135,6 +154,12 @@ class SupplierRefillInstrumentedTest {
             compose.onNodeWithText("8 / 20").assertDoesNotExist()
             assertEquals(4, db.stationInventoryDao().getByStationId(908070)!!.cups)
             assertEquals(20, db.warehouseStockDao().getAll().single { it.itemType == "cups" }.quantity)
+            compose.onNodeWithText("Дополнительно списать со склада").performScrollTo().performClick()
+            compose.onNodeWithTag("additional-sugar").assertDoesNotExist()
+            compose.onNode(hasSetTextAction() and hasAnyAncestor(hasTestTag("additional-cups")))
+                .performTextReplacement("3")
+            compose.onNodeWithText("ПРИМЕНИТЬ").performClick()
+            assertEquals(20, db.warehouseStockDao().getAll().single { it.itemType == "cups" }.quantity)
             compose.onNodeWithText("ДАЛЕЕ").performClick()
             compose.waitUntil(15000) {
                 compose.onAllNodesWithText("Изменения сохранены на устройстве").fetchSemanticsNodes().isNotEmpty()
@@ -142,12 +167,12 @@ class SupplierRefillInstrumentedTest {
             compose.onNodeWithText("ПРОДОЛЖИТЬ").assertIsDisplayed()
             compose.onNodeWithText("ГОТОВО").assertDoesNotExist()
             assertEquals(11, db.stationInventoryDao().getByStationId(908070)!!.cups)
-            assertEquals(12, db.warehouseStockDao().getAll().single { it.itemType == "cups" }.quantity)
+            assertEquals(9, db.warehouseStockDao().getAll().single { it.itemType == "cups" }.quantity)
             compose.onNodeWithText("ПОВТОРИТЬ").performClick()
             compose.waitUntil(15000) {
                 compose.onAllNodesWithText("Изменения сохранены на устройстве").fetchSemanticsNodes().isNotEmpty()
             }
-            assertEquals(12, db.warehouseStockDao().getAll().single { it.itemType == "cups" }.quantity)
+            assertEquals(9, db.warehouseStockDao().getAll().single { it.itemType == "cups" }.quantity)
             compose.onNodeWithText("ПРОДОЛЖИТЬ").performClick()
             compose.runOnIdle { assertEquals(1, nextSteps) }
         } finally {

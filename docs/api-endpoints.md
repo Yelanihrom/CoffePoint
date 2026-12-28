@@ -7,6 +7,20 @@
 
 ## Адреса и авторизация
 
+`coffee_station.comment` — текст комментария для снабженца, пустой по умолчанию.
+Передаётся обычными `upsert` и `full_sync`; пустая строка очищает комментарий,
+отсутствие поля в частичном upsert его сохраняет. `complete_service` его не пишет.
+Редактор доступен Управляющему через карточку станции. До синхронизации нужна колонка
+`comment` в конце листа и публикация обновлённого `Config.gs`.
+
+Расписание станции передаётся в `coffee_station` существующими `upsert` и
+`full_sync`: `visitDays`, `visitTimeFrom`, `visitTimeTo`, `visitTimeOverrides`.
+Последнее поле — JSON-строка, например `{"6":{"from":"10:00","to":"14:00"}}`.
+Ключи 1–7, одна пара `from`/`to` в формате HH:mm. Пустая строка нормализуется
+в `{}`; неверные пары отклоняются до записи с 400. Отсутствие поля в частичном
+upsert сохраняет прежние исключения. `complete_service` расписание не меняет.
+Схема и сервер должны быть обновлены до использования нового поля клиентом.
+
 | Сервис | Адрес | Авторизация |
 | --- | --- | --- |
 | Google Sheets / Apps Script | `WEB_APP_URL` из `GoogleSheetsSyncConfig.kt`, путь `/macros/s/{deploymentId}/exec` | GET: query `token`; POST: поле JSON `token`. Сервер читает `SYNC_TOKEN` из Script Properties |
@@ -113,7 +127,10 @@ POST `complete_supply_visit` (общий `token`, одинаковый конт�
 
 Ответ: `success=true`, `data.visit` с шестью колонками листа визитов и
 `data.earning` с финансовой операцией. Сумма задаётся на сервере:
-`CONFIG.SUPPLY_EARNINGS_PER_VISIT=2000`; присланная клиентом сумма не используется.
+`CONFIG.SUPPLY_EARNINGS_PER_VISIT=2500` с `SUPPLY_EARNINGS_RATE_FROM=2027-01-01`,
+раньше — `SUPPLY_PREVIOUS_EARNINGS_PER_VISIT=2000`. Дата определяется по
+`completedAt` в Москве, включая отложенную отправку; присланная клиентом сумма не используется.
+Ранее созданная серверная операция сохраняет свою сумму при повторе визита.
 Начисление: обычный UUID в `id`, тип `EARNING`, источник
 `SUPPLY_SERVICE/{visitId}`, `operationDate=completedAt` (ISO UTC),
 `createdAt/updatedAt` — время создания на сервере. Период и продажи пустые.

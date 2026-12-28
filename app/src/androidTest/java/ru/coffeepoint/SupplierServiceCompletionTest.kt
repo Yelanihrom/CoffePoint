@@ -104,6 +104,22 @@ class SupplierServiceCompletionTest {
         } finally { db.close() }
     }
 
+    @Test fun retryPreservesHistoricalAmountAfterRateIncrease(): Unit = runBlocking {
+        val db = database()
+        try {
+            seed(db)
+            val repository = SupplierServiceCompletionRepository(db)
+            val before = Instant.parse("2026-12-31T20:59:59.999Z")
+            val after = Instant.parse("2026-12-31T21:00:00Z")
+            val original = repository.completeLocally("old-visit", 7, UserRole.SUPPLY_OPERATOR, before)
+            assertEquals(original, repository.completeLocally("old-visit", 7, UserRole.SUPPLY_OPERATOR, after))
+            assertEquals(2000, db.employeeTransactionDao().getBySource("SUPPLY_SERVICE", "old-visit")!!.amount)
+            repository.completeLocally("new-visit", 7, UserRole.SUPPLY_OPERATOR, after)
+            assertEquals(2500, db.employeeTransactionDao().getBySource("SUPPLY_SERVICE", "new-visit")!!.amount)
+            assertEquals(4500, db.employeeTransactionDao().getTotalAmount(2, "EARNING"))
+        } finally { db.close() }
+    }
+
     @Test fun separateCompletionsOnSameDayCreateSeparateVisits(): Unit = runBlocking {
         val db = database()
         try {

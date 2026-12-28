@@ -1,5 +1,7 @@
 function completeSupplyVisit(data) {
-  if (!Number.isSafeInteger(CONFIG.SUPPLY_EARNINGS_PER_VISIT) || CONFIG.SUPPLY_EARNINGS_PER_VISIT <= 0) {
+  if (![CONFIG.SUPPLY_EARNINGS_PER_VISIT, CONFIG.SUPPLY_PREVIOUS_EARNINGS_PER_VISIT]
+      .every(rate => Number.isSafeInteger(rate) && rate > 0) ||
+      !/^\d{4}-\d{2}-\d{2}$/.test(CONFIG.SUPPLY_EARNINGS_RATE_FROM || '')) {
     throw createHttpError(500, 'Supply earnings rate is not configured');
   }
   const input = data || {};
@@ -54,7 +56,9 @@ function completeSupplyVisit(data) {
     }
     const earning = linked[0] || {
       id: earningId, employeeId: input.employeeId, type: 'EARNING', operationDate: timestamp,
-      periodFrom: '', periodTo: '', salesCount: '', amount: CONFIG.SUPPLY_EARNINGS_PER_VISIT,
+      periodFrom: '', periodTo: '', salesCount: '', amount:
+        Utilities.formatDate(completed, 'Europe/Moscow', 'yyyy-MM-dd') >= CONFIG.SUPPLY_EARNINGS_RATE_FROM
+          ? CONFIG.SUPPLY_EARNINGS_PER_VISIT : CONFIG.SUPPLY_PREVIOUS_EARNINGS_PER_VISIT,
       comment: '', createdAt: now, updatedAt: now, sourceType: 'SUPPLY_SERVICE', sourceId: input.id,
     };
     if (Number(earning.employeeId) !== input.employeeId ||

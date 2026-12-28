@@ -9,6 +9,10 @@ import org.junit.Assert.*
 import org.junit.Before
 import org.junit.Test
 import ru.coffeepoint.core.data.local.entity.*
+import ru.coffeepoint.core.data.mapper.toStationEntity
+import ru.coffeepoint.core.data.mapper.toInventoryEntity
+import ru.coffeepoint.core.data.mapper.toSettingsEntity
+import ru.coffeepoint.core.data.mapper.toStationDetail
 import ru.coffeepoint.core.network.ApiTestServer
 import ru.coffeepoint.core.network.fixture
 import ru.coffeepoint.core.network.jsonBody
@@ -21,6 +25,44 @@ import java.net.UnknownHostException
 import java.net.InetAddress
 
 class GoogleSheetsRemoteDataSourceTest {
+    @Test fun `station comment survives room mapping and transport including empty text`(): Unit = runBlocking {
+        for (comment in listOf("Ключ у охраны\nПривезти дополнительные крышки", "")) {
+            val detail = detail().let { it.copy(station = it.station.copy(comment = comment)) }
+            val entity = toStationDetail(detail.toStationEntity(), detail.toInventoryEntity(), detail.toSettingsEntity(), emptyList())
+            assertEquals(comment, entity.station.comment)
+            http.enqueue()
+            assertTrue(remote.syncStationDetail(detail, true, false, false).station.synced)
+            assertEquals(comment, http.takeRequest().jsonBody().getAsJsonObject("data")["comment"].asString)
+            val json = com.google.gson.JsonParser.parseString(fixture("full-sync.json")).asJsonObject
+            json.getAsJsonObject("data").getAsJsonArray("stations")[0].asJsonObject.addProperty("comment", comment)
+            http.enqueue(json.toString())
+            assertEquals(comment, remote.loadFullSyncBundle().stations.first().station.comment)
+            http.takeRequest()
+        }
+        http.enqueue(fixture("full-sync.json"))
+        assertEquals("", remote.loadFullSyncBundle().stations.first().station.comment)
+        http.takeRequest()
+    }
+
+    @Test fun `weekday overrides survive transport and empty visit days stay disabled`() = runBlocking {
+        val overrides = encodeVisitTimeOverrides(mapOf(6 to VisitTimeWindow("10:00", "14:00")))
+        val detail = detail().let { it.copy(station = it.station.copy(visitDays = "", visitTimeOverrides = overrides)) }
+        http.enqueue()
+        assertTrue(remote.syncStationDetail(detail, true, false, false).station.synced)
+        val data = http.takeRequest().jsonBody().getAsJsonObject("data")
+        assertEquals(overrides, data["visitTimeOverrides"].asString)
+        assertEquals("", data["visitDays"].asString)
+        val json = com.google.gson.JsonParser.parseString(fixture("full-sync.json")).asJsonObject
+        val station = json.getAsJsonObject("data").getAsJsonArray("stations")[0].asJsonObject
+        station.addProperty("visitDays", "")
+        station.addProperty("visitTimeOverrides", overrides)
+        http.enqueue(json.toString())
+        val imported = remote.loadFullSyncBundle().stations.first().station
+        http.takeRequest()
+        assertEquals(overrides, imported.visitTimeOverrides)
+        assertEquals("", imported.visitDays)
+    }
+
     @Test fun `maintenance rules use selective read and one narrow batch`() = runBlocking {
         http.enqueue(fixture("full-sync.json"))
         val rows = remote.loadMaintenanceSettings()

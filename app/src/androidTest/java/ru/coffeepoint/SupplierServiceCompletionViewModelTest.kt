@@ -14,6 +14,8 @@ import org.junit.Assume.assumeTrue
 import org.junit.Test
 import ru.coffeepoint.core.auth.UserRole
 import ru.coffeepoint.core.data.local.DatabaseProvider
+import ru.coffeepoint.core.data.repository.SupplierServiceCompletionRepository
+import java.time.Instant
 import ru.coffeepoint.core.data.mapper.*
 import ru.coffeepoint.feature.service.supply.presentation.SupplyChecklistViewModel
 import ru.coffeepoint.feature.station.model.*
@@ -70,7 +72,8 @@ class SupplierServiceCompletionViewModelTest {
             }
             finishAndAwaitError(restored)
             assertEquals(listOf(original), db.stationServiceVisitDao().getByStation(stationId))
-            assertEquals(2000, db.employeeTransactionDao().getBySource("SUPPLY_SERVICE", visitId)!!.amount)
+            assertEquals(SupplierServiceCompletionRepository.earningsForVisit(Instant.parse(original.completedAt)),
+                db.employeeTransactionDao().getBySource("SUPPLY_SERVICE", visitId)!!.amount)
             assertEquals(1, db.stationInventoryDao().getByStationId(stationId)!!.sugar)
             assertFalse(db.stationInventoryDao().getByStationId(stationId)!!.isSynced)
         } finally {

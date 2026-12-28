@@ -60,5 +60,7 @@ data class CoffeeStation(
 
     val pendingLiquidWasteContainerServiceDate: Boolean = false,
 
-    val maintenanceSales: Map<TechServiceNode, Long?> = emptyMap()
+    val maintenanceSales: Map<TechServiceNode, Long?> = emptyMap(),
+    val visitTimeOverrides: String = "{}",
+    val comment: String = ""
 )

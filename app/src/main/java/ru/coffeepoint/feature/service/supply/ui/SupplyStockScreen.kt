@@ -16,6 +16,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import ru.coffeepoint.feature.service.component.ServiceStockCounters
 import ru.coffeepoint.feature.service.model.withQuantity
 import ru.coffeepoint.feature.service.supply.model.RefillSource
+import ru.coffeepoint.feature.service.supply.model.warehouseWriteOff
 import ru.coffeepoint.feature.service.supply.presentation.SupplyStockViewModel
 import ru.coffeepoint.feature.warehouse.model.WarehouseItemType
 import ru.coffeepoint.shared.component.*
@@ -28,6 +29,13 @@ fun SupplyStockScreen(stationId: Int, onBack: () -> Unit, onNext: () -> Unit) {
     val station = viewModel.station ?: return
     val isRefilling = viewModel.isRefilling
     val locked = viewModel.hasSavedLocally
+    var showAdditionalWriteOff by remember { mutableStateOf(false) }
+    if (showAdditionalWriteOff && isRefilling && !locked) {
+        AdditionalWarehouseWriteOffDialog(viewModel.additionalWriteOff, viewModel.warehouseQuantities,
+            viewModel.refillLines.warehouseWriteOff(viewModel.selectedSource),
+            onDismiss = { showAdditionalWriteOff = false },
+            onApply = { viewModel.applyAdditionalWriteOff(it); showAdditionalWriteOff = false })
+    }
     val colors = MaterialTheme.colorScheme
     val inventory = viewModel.refillLines.fold(station.inventory) { result, line ->
         result.withQuantity(line.type, if (isRefilling) line.added else line.verified)
@@ -85,6 +93,14 @@ fun SupplyStockScreen(stationId: Int, onBack: () -> Unit, onNext: () -> Unit) {
                             }
                         }
                     }
+                    OutlinedButton(onClick = { showAdditionalWriteOff = true }, enabled = !locked && !viewModel.isSaving,
+                        modifier = Modifier.fillMaxWidth()) {
+                        Text("Дополнительно списать со склада")
+                    }
+                    viewModel.additionalWriteOff.forEach { (code, quantity) ->
+                        Text("${WarehouseItemType.fromCode(code)?.title}: $quantity", style = MaterialTheme.typography.bodyMedium)
+                    }
+                    if (viewModel.totalWriteOff == null) Text("Слишком большое количество для списания", color = colors.error)
                     Text("Добавлено", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     if (viewModel.shortages.isNotEmpty() || viewModel.warehouseError != null) {
                         Text(viewModel.warehouseError ?: "Не хватает остатков на складе", color = MaterialTheme.colorScheme.error)

@@ -16,6 +16,9 @@ import ru.coffeepoint.core.data.repository.StationRepository
 import ru.coffeepoint.core.sync.google.GoogleSheetsSyncMessages
 import ru.coffeepoint.core.util.normalizeTime
 import ru.coffeepoint.feature.station.model.StationDetail
+import ru.coffeepoint.feature.station.model.VisitTimeWindow
+import ru.coffeepoint.feature.station.model.decodeVisitTimeOverrides
+import ru.coffeepoint.feature.station.model.encodeVisitTimeOverrides
 import ru.coffeepoint.feature.station.model.syncErrorDialogMessage
 import java.text.SimpleDateFormat
 import java.util.Calendar
@@ -59,6 +62,16 @@ class StationSettingsViewModel(
 
     var visitTimeTo by mutableStateOf("18:00")
         private set
+
+    var visitTimeOverrides by mutableStateOf<Map<Int, VisitTimeWindow>>(emptyMap())
+        private set
+
+    fun onVisitDayTimeChanged(day: Int, from: String, to: String) {
+        if (isSaving || day !in 1..7) return
+        visitTimeOverrides = visitTimeOverrides + (day to VisitTimeWindow(from, to))
+    }
+
+    fun resetVisitDayTime(day: Int) { if (!isSaving) visitTimeOverrides = visitTimeOverrides - day }
 
     var excludeFromSupplyPlanning by mutableStateOf(false)
         private set
@@ -165,6 +178,7 @@ class StationSettingsViewModel(
             terminalId = detail.station.terminalId?.toString() ?: ""
             address = detail.station.address
             visitDays = detail.station.visitDays
+            visitTimeOverrides = decodeVisitTimeOverrides(detail.station.visitTimeOverrides)
             visitTimeFrom = normalizeTime(detail.station.visitTimeFrom)
                 .ifBlank { "09:00" }
             visitTimeTo = normalizeTime(detail.station.visitTimeTo)
@@ -432,6 +446,7 @@ class StationSettingsViewModel(
                 terminalId = terminalId.toLongOrNull(),
                 address = address,
                 visitDays = visitDays,
+                visitTimeOverrides = encodeVisitTimeOverrides(visitTimeOverrides),
                 visitTimeFrom = visitTimeFrom,
                 visitTimeTo = visitTimeTo,
                 excludeFromSupplyPlanning = excludeFromSupplyPlanning,
